@@ -132,7 +132,7 @@ async def preview_png(n: str) -> bytes:
 
 async def status() -> dict:
     try:
-        return await asyncio.to_thread(_call, "/api/status", None, 10)
+        return await asyncio.to_thread(_call, "/api/status?printer=ql", None, 10)
     except LabelError as e:
         return {"ok": False, "error": str(e)}
 
@@ -148,6 +148,7 @@ async def print_serials(serials: list[str]) -> dict:
         raise LabelError(f"Print 1 to {MAX_COUNT} labels at a time.")
     tpl = await template()
     lg.info(f"Printing PTC labels {serials[0]}..{serials[-1]} ({len(nums)})")
-    r = await asyncio.to_thread(_call, "/api/print", {"template": tpl, "rows": [{"num": n} for n in nums]}, 300)
+    r = await asyncio.to_thread(_call, "/api/print", {"template": tpl, "rows": [{"num": n} for n in nums],
+                                                        "printer": "ql"}, 300)      # always the QL-810W
     _log_printed(serials)
     return {**r, "serials": serials}

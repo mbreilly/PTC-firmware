@@ -300,6 +300,7 @@ table.mini { width: 100%; border-collapse: collapse; font-size: .9em; }
 .lbl-prev { background: #fff; border-radius: var(--g-r); padding: 10px; align-self: flex-start; }
 .lbl-prev img { display: block; image-rendering: pixelated; width: 330px; }
 .lbl-note { color: var(--g-dim); font-size: .92em; }
+.lbl-note.off { color: #FF6B5B; font-weight: 600; }
 .lbl-acts { display: flex; gap: 10px; justify-content: flex-end; }
 .check { display: flex; gap: 10px; align-items: center; font-size: .95em; cursor: pointer; }
 .check input { width: 22px; height: 22px; accent-color: var(--g-accent); }
@@ -956,17 +957,26 @@ function openLabels() {
         + (r.hwdb_checked ? "Checked against the HWDB." : r.hwdb_error || "The HWDB is off, so only this station's records were checked.");
       $("lb-list").innerHTML = r.serials.map(x => `<span class="${x.printed_before ? "again" : ""}" title="${x.printed_before ? "printed before" : ""}">${esc(x.serial)}</span>`).join("");
       $("lb-print").textContent = serials.length ? `Print ${serials.length} label${serials.length === 1 ? "" : "s"}: ${serials[0]}${serials.length > 1 ? " – " + serials[serials.length - 1] : ""}` : "Print";
-      $("lb-print").disabled = !serials.length;
+      $("lb-print").disabled = !serials.length || online === false;
       if (serials.length) { $("lb-prev").src = "labels/preview.png?num=" + r.serials[0].num; $("lb-prevwrap").hidden = false; }
     } catch (e) { $("lb-info").textContent = ""; msg(e.message, "err"); }
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(load, 400); };
   $("lb-start").oninput = soon; $("lb-count").oninput = soon; $("lb-again").onchange = () => load();
   $("lb-prev").onerror = () => { $("lb-prevwrap").hidden = true; };
-  labelsGet("labels/status").then(s => {
-    $("lb-printer").textContent = s.error ? s.error : s.ok ? `Printer ready: ${s.media_name}. Labels print as one strip, 10 mm each; cut on the marks.`
+  // printer state, checked every few seconds while the dialog is open: the QL-810W switches itself off when idle
+  let online = null;
+  const printerState = () => labelsGet("labels/status").then(s => {
+    const off = !s.ok && s.error && /No QL-810W on USB/.test(s.error);
+    online = !!(s.ok || s.busy);
+    $("lb-printer").textContent = off ? "QL-810W is off or unplugged: press its power button. (This updates by itself.)"
+      : s.error ? s.error : s.ok ? `Printer ready: ${s.media_name}. Labels print as one strip, 10 mm each; cut on the marks.`
       : `Printer: ${(s.errors || []).join(", ") || "not ready"}`;
+    $("lb-printer").className = "lbl-note" + (online ? "" : " off");
+    $("lb-print").disabled = !serials.length || !online;
   }).catch(() => {});
+  printerState();
+  const poll = setInterval(() => { if (!document.body.contains(back)) clearInterval(poll); else printerState(); }, 4000);
   $("lb-print").onclick = async () => {
     if (!serials.length) return;
     $("lb-print").disabled = true; msg(`Printing ${serials.length} labels…`, "run");
