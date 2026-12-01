@@ -68,7 +68,7 @@ rep(r"""    \item Section~\ref{section:procedure} shows the step by step procedu
 
 # ---- equipment ----------------------------------------------------------------------
 rep(r"101 & Digital camera capable of 12MP &  For taking high resolution photographs of both sides of assembled boards \\",
-    r"101 & Canon EOS Rebel T7 digital camera (24\,MP DSLR, replaces any camera of at least 12MP) & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. Mounted on a fixed stand above the ESD mat and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\")
+    r"101 & Canon EOS Rebel T7 DSLR camera (24\,MP) & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. Mounted on a fixed stand above the ESD mat and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\")
 rep(r"for entering assembled PCBs into DUNE HWDB  \\",
     r"for entering assembled PCBs into DUNE HWDB. Must read the 2D codes on the PTC serial labels and the Data Matrix on the Enclustra SoM label \\")
 rep(r"""    \end{tabularx}
