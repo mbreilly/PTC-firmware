@@ -100,7 +100,7 @@ rep(r"""    \end{tabularx}
 
 Both programs run as web pages on the lab server and are opened in a browser on the Penn network or VPN, with the shared lab login.
 
-\textbf{AOI Parts Mapper} (item 102), \url{http://128.91.45.130/aoi/}: automated optical inspection software developed at Penn for the PTC. It uses the front and back photos taken with the Canon camera (101) on the photo stand. It places every part from the PTC final design files (ODB++, design ptc4a\_v1j) onto those photos, lined up on the fiducials, and compares each board with the reference board (105): polarised parts (capacitors, diodes, LEDs, ICs) for orientation, and every checked part for presence. The tester answers each flagged part: good, bad, missing, not stuffed or covered. Answers given on the reference board set the expected state for every later board, and the answers train its models for missing parts and polarity. An inspection gives PASS, FAIL or NEEDS A LOOK for each board, with a report, and every check is kept in its database under the board serial.
+\textbf{AOI Parts Mapper} (item 102), \url{http://128.91.45.130/aoi/}: automated optical inspection software developed at Penn for the PTC. It uses the front and back photos taken with the Canon camera (101) on the photo stand (Figure~\ref{photo_stand}). It places every part from the PTC final design files (ODB++, design ptc4a\_v1j) onto those photos, lined up on the fiducials, and compares each board with the reference board (105): polarised parts (capacitors, diodes, LEDs, ICs) for orientation, and every checked part for presence (Figure~\ref{aoi_screenshot}). The tester answers each flagged part: good, bad, missing, not stuffed or covered. Answers given on the reference board set the expected state for every later board, and the answers train its models for missing parts and polarity. An inspection gives PASS, FAIL or NEEDS A LOOK for each board, with a report, and every check is kept in its database under the board serial.
 
 \textbf{Label designer} (item 104), \url{http://128.91.45.130/labels/}: makes and prints labels on either printer. Choose the printer, pick a template made for it (for example the 10\,mm PTC serial label: a DataMatrix code with the serial printed beside it), check the preview, and print one label or a chain of serials. The code on the PTC serial label must be readable by the code scanner (103).""")
 rep(r"""        \hline
@@ -315,9 +315,9 @@ after(r"""        \label{scanner}
 
     \begin{figure}[h!]
         \centering
-        \includegraphics[width=0.55\textwidth]{images/setup_photo_stand.jpg}
-        \caption{Photo stand at Penn: the Canon EOS Rebel T7 on a copy stand over the ESD mat, with two magnifier lamps for even lighting. Boards are photographed here off the test stand.}
-        \label{photo_stand}
+        \includegraphics[width=\textwidth]{images/aoi_parts_mapper.jpg}
+        \caption{AOI Parts Mapper (item 102) on a PTC board: the front photo from the Canon camera with every part from the ODB++ design placed on it. The selected part (UT30) is shown with its reference photo and the GOOD / BAD / MISSING / NS answers; the list on the right shows the parts in the check.}
+        \label{aoi_screenshot}
     \end{figure}""")
 rep(r"202 & 24V @ 3A laboratory power supply and cable  &  24V for QC board, 12V for cooling fans \\",
     r"202 & 24V power supply and cable (at Penn: Mean Well SE-450-24) & 24V for QC board. The 12V for the cooling fans comes from a second supply \\")
@@ -416,6 +416,13 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 """ + summary() + r"""
 }
 """)
+
+# Figure 1: the Canon on its photo stand replaces the v1.4 microscope picture
+rep(r"""        \includegraphics[scale=1.25]{images/microscope.png} 
+        \caption{Visual inspection components (microscope and camera)}""",
+    r"""        \includegraphics[width=0.55\textwidth]{images/setup_photo_stand.jpg}
+        \caption{Photo stand at Penn: the Canon EOS Rebel T7 on a copy stand over the ESD mat, with two magnifier lamps for even lighting. Boards are photographed here off the test stand.}
+        \label{photo_stand}""")
 
 open(dst, "w").write(t)
 print("ok", dst, len(t))
