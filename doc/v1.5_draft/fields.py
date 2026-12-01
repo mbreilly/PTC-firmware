@@ -177,7 +177,7 @@ def box(gid: str) -> str:
     for g, sec, title, rows in GROUPS:
         if g == gid:
             out = ["\\begin{datarec}{%s}" % title,
-                   "\\begin{tabularx}{\\linewidth}{@{}>{\\raggedright\\arraybackslash}p{0.27\\linewidth}"
+                   "\\noindent\\begin{tabularx}{\\linewidth}{@{}>{\\raggedright\\arraybackslash}p{0.27\\linewidth}"
                    ">{\\raggedright\\arraybackslash}X>{\\raggedright\\arraybackslash}p{0.22\\linewidth}l@{}}",
                    "\\textbf{Field} & \\textbf{What} & \\textbf{Unit, acceptance} & \\textbf{Now in}\\\\ \\hline"]
             for key, what, unit, src in rows:
@@ -188,9 +188,9 @@ def box(gid: str) -> str:
 
 
 def summary() -> str:
-    out = ["\\begin{longtable}{@{}p{0.06\\linewidth}>{\\raggedright\\arraybackslash}p{0.27\\linewidth}"
-           ">{\\raggedright\\arraybackslash}p{0.38\\linewidth}>{\\raggedright\\arraybackslash}p{0.13\\linewidth}"
-           "p{0.08\\linewidth}@{}}",
+    out = ["\\begin{longtable}{@{}p{0.06\\linewidth}>{\\raggedright\\arraybackslash}p{0.26\\linewidth}"
+           ">{\\raggedright\\arraybackslash}p{0.36\\linewidth}>{\\raggedright\\arraybackslash}p{0.13\\linewidth}"
+           "p{0.07\\linewidth}@{}}",
            "\\textbf{Sect.} & \\textbf{Field} & \\textbf{What} & \\textbf{Now in} & \\textbf{HWDB}\\\\ \\hline\\endhead"]
     for g, sec, title, rows in GROUPS:
         out.append("\\multicolumn{5}{@{}l}{\\rule{0pt}{2.6ex}\\textbf{%s}}\\\\" % title)

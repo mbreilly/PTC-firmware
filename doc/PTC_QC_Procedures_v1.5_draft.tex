@@ -38,6 +38,10 @@
 % fewer lines running into the margin: looser spacing where needed, smaller verbatim blocks
 \setlength{\emergencystretch}{3em}
 \makeatletter\renewcommand{\verbatim@font}{\ttfamily\footnotesize}\makeatother
+% no figure wider than the text
+\usepackage[export]{adjustbox}
+\let\origincludegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{\origincludegraphics[#1,max width=\linewidth]{#2}}
 
 \title{\textbf{PTC Quality Control Test Setup \\ \& Quality Control Procedure}}
 \author{}
@@ -323,7 +327,7 @@ The order below puts each step where the board is in the right state for it and 
 
 \smallskip
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}rX@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}rX@{}}
 \multicolumn{2}{@{}l}{\textbf{Shipment record (once per delivery)}}\\
 1 & Tester, purchase order, batch number and the product in the delivery: front panels, bare PCBs or assembled PCBs. Each delivery holds one kind of product; another product on the same purchase order is a separate record.\\
 2 & That product's checks only (4.1.1, 4.1.2 or the per-delivery part of 4.1.3): counts, photos, vendor certificates, samples, notes.\\[3pt]
@@ -378,7 +382,7 @@ Rules for every record:
 The checks of 4.1.1--4.1.3 that concern a whole delivery are recorded once per delivery in a \textbf{shipment record}, not repeated with every board. Start the record with the purchase order, the batch number and the product the delivery holds; only that product's checks follow. A delivery is recorded once: check that the same purchase order, product and batch has not been recorded before. Keep the shipment records in the spreadsheet for now; each delivery should get its own HWDB entry, in the same database as the boards.
 
 \begin{datarec}{Shipment record (once per delivery)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{purchase\_\allowbreak{}order} & Purchase order number & text & Sheet\\
 \texttt{batch\_\allowbreak{}number} & Production batch number, if the vendor gives one & text & Sheet\\
@@ -414,7 +418,7 @@ The front panels are not serialized, but each delivery should be recorded in the
     \end{figure}
 
 \begin{datarec}{Front panels}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{front\_\allowbreak{}panel\_\allowbreak{}photo} & Photo of one panel from the delivery (file name) & image & Sheet\\
 \texttt{fp\_\allowbreak{}microscope\_\allowbreak{}sample} & 10\% sample: clean, undamaged, thumb screws included & PASS/FAIL + defects & Sheet\\
@@ -467,7 +471,7 @@ The PTCs are not tracked by serial number until the assembly process is complete
     \end{figure}
 
 \begin{datarec}{Bare PCBs}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{bare\_\allowbreak{}pcb\_\allowbreak{}photo\_\allowbreak{}front} & Front photo of a bare PCB from the delivery (file name) & image & Sheet\\
 \texttt{bare\_\allowbreak{}pcb\_\allowbreak{}photo\_\allowbreak{}back} & Back photo of the same PCB (file name) & image & Sheet\\
@@ -520,7 +524,7 @@ An example of an assembled PCB is shown in Figure~\ref{assembled_pcb}. The PCBs 
 Any assembled PCBs rejected from the visual inspection process and placed in the box labeled "Rejected Assembled PCBs" shall be reported to a UPenn electronics engineer. The non-conformance issues will be reported to the vendor.
 
 \begin{datarec}{Assembled PCBs, per delivery}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{assembled\_\allowbreak{}pcbs\_\allowbreak{}certificate\_\allowbreak{}file} & Vendor certificate and test reports (file names) & PDF / Excel / image & Sheet\\
 \texttt{assembled\_\allowbreak{}pcb\_\allowbreak{}certificate\_\allowbreak{}review} & Certificate and test reports reviewed, no problems & PASS/FAIL & Sheet\\
@@ -528,7 +532,7 @@ Any assembled PCBs rejected from the visual inspection process and placed in the
 \end{datarec}
 
 \begin{datarec}{Assembled PCBs, per board (start of the board run)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{photo\_\allowbreak{}front} & Front photo (file name: serial, side, date) & image & Sheet\\
 \texttt{orientation\_\allowbreak{}front} & Polarised parts on the front the right way round & PASS/FAIL & Sheet\\
@@ -672,7 +676,7 @@ Before the first run of a shift, check that the HWDB can be reached and that the
 Each numbered step above is one row of the test stand checklist, recorded PASS or FAIL.
 
 \begin{datarec}{Board run header (one row per test run of a board)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{serial\_\allowbreak{}number} & PTC serial, scanned from the board's serial label & PTC\#\#\# & HWDB\\
 \texttt{tester\_\allowbreak{}name} & Tester & text & HWDB\\
@@ -694,7 +698,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
 \end{datarec}
 
 \begin{datarec}{Test stand checklist}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{prep\_\allowbreak{}cables\_\allowbreak{}connected} & Cables plugged in with power off, strain relief holding them & PASS/FAIL & Sheet\\
 \texttt{prep\_\allowbreak{}ptc\_\allowbreak{}seated} & PTC seated in the guardrails, Samtec connectors flush & PASS/FAIL & Sheet\\
@@ -724,7 +728,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
     \end{enumerate}
 
 \begin{datarec}{Power up without the SoM}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{bare\_\allowbreak{}power} & 48\,V supply current, no SoM & mA, $\leq 100$ & Sheet\\
 \texttt{vp12\_\allowbreak{}local} & VP12\_LOCAL test point on the DVM & V, 12.00--12.35 & Sheet\\
@@ -758,7 +762,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
     \end{enumerate} 
 
 \begin{datarec}{DC-DC converter checks (n = 0--5, 18 values)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{ripple\textit{n}} & RIPPLE\_n voltage on the DVM, SWT1 position n+1 only & V, 12.00--12.35 & Sheet\\
 \texttt{ripple\textit{n}\_\allowbreak{}switch\_\allowbreak{}period} & RIPPLE\_n switching period on the scope & $\mu$s, 1.0--1.1 & Sheet\\
@@ -789,7 +793,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
         \item \textbf{Room temperature} Record the room (ambient) temperature from the bench thermometer. It is the reference for the temperature sensor check in Section~\ref{section:i2c_tests}.
     \end{enumerate}    
     \begin{datarec}{SoM and boot}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{som\_\allowbreak{}serial} & SoM serial from its Data Matrix label & 10 digits & Sheet\\
 \texttt{som\_\allowbreak{}insertion} & SoM inserted without excess force, keying correct & Yes/No & Sheet\\
@@ -829,7 +833,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
     \end{enumerate}
 
 \begin{datarec}{DC-DC load test (n = 0--5, 30 values)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{load\textit{n}\_\allowbreak{}25pct} & Load current at 25\% (0x216) & A, 1.4--1.6 & Sheet\\
 \texttt{load\textit{n}\_\allowbreak{}50pct} & Load current at 50\% (0x226) & A, 2.9--3.1 & Sheet\\
@@ -916,7 +920,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
     \end{enumerate}   
 
 \begin{datarec}{I2C sensor tests (each reading saved with its result)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{iv\_\allowbreak{}sensors} & PTC sensors 0x67--0x6c (WIB 0--5) at 25\% load: voltage and current each & 12.00--12.35\,V; 1.4--1.6\,A & HWDB\\
 \texttt{iv\_\allowbreak{}sensors} & PTC SoM sensor 0x6d: voltage and current & 12.00--12.35\,V; $\leq 2$\,A & HWDB\\
@@ -945,7 +949,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
     \end{enumerate}
 
 \begin{datarec}{Addressing}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{crate\_\allowbreak{}addr\_\allowbreak{}\textit{n}} & SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7) & Yes/No & Sheet\\
 \texttt{eeprom} & EEPROM read; the ID goes in eeprom\_serial & PASS/FAIL & HWDB\\
@@ -961,7 +965,7 @@ These steps are done from the Windows machine, so they are done last in the boar
         \item \textbf{Setup} The complete setup instructions are shown on the PTC github page README, and are repeated here for clarity:
             \begin{enumerate}
                 \item The EtherCAT microcontroller project is based on the Infineon reference design. Ensure that the same version of tools are installed. Beckhoff TwinCAT3 is needed to initiate a connection to PTC. Infineon DAVE v4.1.4 or higher and the Beckhoff SSC tool v5.12 are used for creating the initial project, but is only needed for development.
-                \item The first time the link is set up, or if any configuration changes, copy the XMC\_ESC.xml file (the "ESI file") from \verb|ethercat/xmc4300_proj/xmc4300_proj/SSC/XMC_ESC.xml| to
+                \item The first time the link is set up, or if any configuration changes, copy the XMC\_ESC.xml file (the "ESI file") from \path{ethercat/xmc4300_proj/xmc4300_proj/SSC/XMC_ESC.xml} to
                 \verb|C:\TwinCAT\3.1\Config\Io\EtherCAT| on the host PC.
                 \item Connect a 100Base-FX SFP to SFP1, with an LC-to-SC fiber connection. For bench testing, this can be connected to a optical-to-fiber converter (like the tp-link MC100CM). 
                 \item From the main branch in github, open up the TwinCAT project in the \texttt{ethercat/} directory.
@@ -989,7 +993,7 @@ openocd -f ptc-flash.cfg -c "set FIRMWARE { /home/root/xmc4300_firm.elf }"
     \end{enumerate}    
 
 \begin{datarec}{Microcontroller and EtherCAT}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{mcu\_\allowbreak{}program\_\allowbreak{}jtag} & MCU programmed over the XMC Link (J14) & PASS/FAIL & Sheet\\
 \texttt{mcu\_\allowbreak{}program\_\allowbreak{}insitu} & MCU programmed in situ with openocd & PASS/FAIL & Sheet\\
@@ -1045,7 +1049,7 @@ dtsbutler -c local.xml mst MST_FMC align toggle-tx 0 --on|off
     \end{enumerate}    
 
 \begin{datarec}{Timing}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{timing} & PTC timing status register after the endpoint reset & hex; status 0x8, locked & Sheet\\
 \texttt{timing\_\allowbreak{}link\_\allowbreak{}led} & Timing LINK LED on & Yes/No & Sheet\\
@@ -1071,7 +1075,7 @@ dtsbutler -c local.xml mst MST_FMC align toggle-tx 0 --on|off
     \end{enumerate}
 
 \begin{datarec}{Ethernet}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{gbe\_\allowbreak{}link\_\allowbreak{}led} & GbE LINK LED on & Yes/No & Sheet\\
 \texttt{gbe\_\allowbreak{}ping} & PTC answers ping: packet loss and average time & \%, ms; 0\% loss & Sheet\\
@@ -1149,7 +1153,7 @@ A board keeps its serial number and its single HWDB entry for life. Every test o
 \end{itemize}
 
 \begin{datarec}{Repair record (one row per repair)}
-\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
 \texttt{serial\_\allowbreak{}number} & PTC serial & PTC\#\#\# & Sheet\\
 \texttt{repair\_\allowbreak{}number} & 1 for the first repair of this serial, +1 for each later one & integer & Sheet\\
@@ -1208,7 +1212,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 
 {\footnotesize
 \renewcommand{\arraystretch}{1.1}
-\begin{longtable}{@{}p{0.06\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}p{0.08\linewidth}@{}}
+\begin{longtable}{@{}p{0.06\linewidth}>{\raggedright\arraybackslash}p{0.26\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}p{0.07\linewidth}@{}}
 \textbf{Sect.} & \textbf{Field} & \textbf{What} & \textbf{Now in} & \textbf{HWDB}\\ \hline\endhead
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Shipment record (once per delivery)}}\\
 4.1 & \texttt{purchase\_\allowbreak{}order} & Purchase order number & Spreadsheet & To add\\

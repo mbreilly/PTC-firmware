@@ -49,7 +49,11 @@ rep(r"\usepackage{url}", r"""\usepackage{url}
   {\end{mdframed}}
 % fewer lines running into the margin: looser spacing where needed, smaller verbatim blocks
 \setlength{\emergencystretch}{3em}
-\makeatletter\renewcommand{\verbatim@font}{\ttfamily\footnotesize}\makeatother""")
+\makeatletter\renewcommand{\verbatim@font}{\ttfamily\footnotesize}\makeatother
+% no figure wider than the text
+\usepackage[export]{adjustbox}
+\let\origincludegraphics\includegraphics
+\renewcommand{\includegraphics}[2][]{\origincludegraphics[#1,max width=\linewidth]{#2}}""")
 
 # ---- version table ----------------------------------------------------------------
 after(r"v1.4 & 2026-09-30 & C. Zuschmidt & Integrated procedure for automated tests; testing redundancies not yet removed until further finalization \\",
@@ -114,7 +118,7 @@ The order below puts each step where the board is in the right state for it and 
 
 \smallskip
 \renewcommand{\arraystretch}{1.15}
-\begin{tabularx}{\linewidth}{@{}rX@{}}
+\noindent\begin{tabularx}{\linewidth}{@{}rX@{}}
 \multicolumn{2}{@{}l}{\textbf{Shipment record (once per delivery)}}\\
 1 & Tester, purchase order, batch number and the product in the delivery: front panels, bare PCBs or assembled PCBs. Each delivery holds one kind of product; another product on the same purchase order is a separate record.\\
 2 & That product's checks only (4.1.1, 4.1.2 or the per-delivery part of 4.1.3): counts, photos, vendor certificates, samples, notes.\\[3pt]
@@ -360,6 +364,8 @@ rep(r"""run the command \newline \verb|openocd -f ptc-flash.cfg -c "set FIRMWARE
 \begin{verbatim}
 openocd -f ptc-flash.cfg -c "set FIRMWARE { /home/root/xmc4300_firm.elf }"
 \end{verbatim}""")
+
+rep(r"\verb|ethercat/xmc4300_proj/xmc4300_proj/SSC/XMC_ESC.xml|", r"\path{ethercat/xmc4300_proj/xmc4300_proj/SSC/XMC_ESC.xml}")
 
 # keep the equipment tables where they are written (v1.4's [h] lets the longer table 1 float to the end)
 rep(r"\begin{table}[h]" + "\n", r"\begin{table}[H]" + "\n", count=3)
