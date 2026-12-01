@@ -26,7 +26,7 @@ GROUPS = [
     ]),
     ("front_panels", "4.1.1", "Front panels", [
         ("front_panel_photo", "Photo of one panel from the delivery (file name)", "image", "M"),
-        ("fp_microscope_sample", "10\\% sample: clean, undamaged, thumb screws included", "PASS/FAIL + defects", "M"),
+        ("fp_visual_sample", "10\\% sample, from the Canon photos: clean, undamaged, thumb screws included", "PASS/FAIL + defects", "M"),
         ("fp_mechanical_fit_sample", "10\\% sample: dimensions, holes and openings match the drawings", "PASS/FAIL", "M"),
     ]),
     ("bare_pcbs", "4.1.2", "Bare PCBs", [
@@ -48,7 +48,7 @@ GROUPS = [
         ("orientation_back", "Polarised parts on the back the right way round", "PASS/FAIL", "M"),
         ("not_correct", "For each part that is wrong: reference designator, kind of part, "
                         "what is wrong (reversed, missing, wrong part, ...)", "list", "M"),
-        ("visual_checklist", "Microscope checklist items (a)--(f), one result each", "PASS/FAIL each", "M"),
+        ("visual_checklist", "Photo inspection checklist items (a)--(f), one result each", "PASS/FAIL each", "M"),
         ("defects", "Each defect: written description and close-up photo (file name)", "text + image", "M"),
     ]),
     ("run", "4.2.3", "Board run header (one row per test run of a board)", [

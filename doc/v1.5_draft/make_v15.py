@@ -78,7 +78,7 @@ rep(r"""    \item Section~\ref{section:procedure} shows the step by step procedu
 rep(r"101 & Digital camera capable of 12MP &  For taking high resolution photographs of both sides of assembled boards \\",
     r"101 & Canon EOS Rebel T7 DSLR camera (24\,MP) & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. Mounted on a fixed stand above the ESD mat and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\")
 rep(r"102 & Microscope and camera &  For reception checkout of defects in front panels and bare PCBs \\",
-    r"102 & Microscope; AOI Parts Mapper software & Microscope: for reception checkout of defects in front panels and bare PCBs. AOI Parts Mapper: inspects the front and back photos taken with the Canon camera (101) (Section~\ref{section:software}) \\")
+    r"102 & AOI Parts Mapper software & Visual inspection from the front and back photos taken with the Canon camera (101): reception checkout of front panels and bare PCBs, and each assembled PCB (Section~\ref{section:software}) \\")
 rep(r"for entering assembled PCBs into DUNE HWDB  \\",
     r"for entering assembled PCBs into DUNE HWDB. Must read the 2D codes on the PTC serial labels and the Data Matrix on the Enclustra SoM label \\")
 rep(r"""    \end{tabularx}
@@ -195,7 +195,7 @@ rep(r"                \item Make a copy of QC certificates and test reports and 
     r"                \item Make a copy of QC certificates and test reports (PDF, Excel or a scan) and upload them to DUNE HWDB. Keep the files before recording the review result, and record their file names.", count=2)
 before(r"\subsubsection{Visual Inspection of Assembled PCBs}", box("bare_pcbs") + "\n\n")
 rep(r"At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination.",
-    r"At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination. Counting and the certificate review are done once per delivery and go in the shipment record. The photos, the orientation check, the microscope inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).")
+    r"At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination. Counting and the certificate review are done once per delivery and go in the shipment record. The photos, the orientation check, the photo inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).")
 rep(r"                \item Take a high resolution photograph of the front and back of the boards, and upload to the DUNE HWDB.",
     r"""                \item Take a high resolution photograph of the front and back of each board, and upload to the DUNE HWDB. Take the photos off the test stand, before the SoM and the heatsinks are fitted, so that no part is hidden:
                 \begin{enumerate}
@@ -204,7 +204,7 @@ rep(r"                \item Take a high resolution photograph of the front and b
                     \item Turn the board over top to bottom (the D-sub and SFP cages end up at the bottom) without moving the camera or the lights, and take the back photo.
                     \item Name each file with the serial number, the side and the date, and record the file names.
                 \end{enumerate}
-                \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part. For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The check can be done by eye or with the AOI Parts Mapper (item 102), which marks every polarised part on the photo, flags the ones that differ from the reference board and keeps the answers with the board serial. The orientation check helps the microscope inspection below; it does not replace it.""")
+                \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part. For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The check can be done by eye or with the AOI Parts Mapper (item 102), which marks every polarised part on the photo, flags the ones that differ from the reference board and keeps the answers with the board serial. The orientation check helps the photo inspection below; it does not replace it.""")
 rep(r"                        \item Incorrect orientation of ICs and polarized components (check pin 1 marker on ICs, and [+] marker on tantalum and polymer capacitors)",
     r"                        \item Incorrect orientation of ICs and polarized components (check pin 1 marker on ICs, [+] marker on tantalum and polymer capacitors, and the band or cathode mark on diodes and LEDs)")
 rep(r"                \item All boards, whether pass or fail, will have their serial codes scanned into the DUNE HWDB, and the result of the pass or fail will be noted.",
@@ -430,6 +430,20 @@ import os as _os
 _a = t.index(r"\section{End of Shift Checklist}")
 _b = t.index("%%%%", _a)
 t = t[:_a] + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "sec5.tex")).read() + "\n" + t[_b:]
+
+# visual inspection is done on the Canon photos, not under a microscope (user, 2026-12-01)
+for _old, _new in [
+    (r"should be examined under the microscope for cleanliness",
+     r"should be photographed with the Canon camera (101) and the photos examined for cleanliness"),
+    (r"\item Inspect the Sample Boards under the microscope according to",
+     r"\item Photograph the front and back of the Sample Boards with the Canon camera (101) and inspect the photos, zoomed in on screen or in the AOI Parts Mapper (102), according to"),
+    (r"\item Inspect each assembled PCB under the microscope according to",
+     r"\item Inspect the front and back photos of each assembled PCB, zoomed in on screen or in the AOI Parts Mapper (102), according to"),
+]:
+    assert t.count(_old) == 1, _old
+    t = t.replace(_old, _new)
+t = t.replace("        \\label{microscope}\n", "")
+assert "microscop" not in t.lower(), [l for l in t.splitlines() if "microscop" in l.lower()]
 
 open(dst, "w").write(t)
 print("ok", dst, len(t))

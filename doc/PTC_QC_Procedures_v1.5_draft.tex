@@ -137,7 +137,7 @@ Tables~\ref{tab:visual_components}-\ref{tab:tester_wearing} describe all the equ
         \hline
         101 & Canon EOS Rebel T7 DSLR camera (24\,MP) & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. Mounted on a copy stand above the ESD mat, lit by two magnifier lamps (Figure~\ref{photo_stand}), and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\ 
         \hline
-        102 & Microscope; AOI Parts Mapper software & Microscope: for reception checkout of defects in front panels and bare PCBs. AOI Parts Mapper: inspects the front and back photos taken with the Canon camera (101) (Section~\ref{section:software}) \\ 
+        102 & AOI Parts Mapper software & Visual inspection from the front and back photos taken with the Canon camera (101): reception checkout of front panels and bare PCBs, and each assembled PCB (Section~\ref{section:software}) \\ 
         \hline
         103 & Code Scanner & \href{https://tera-digital.com/products/d6100-2d-wireless-barcode-scanner-with-stand}{Tera 1D \& 2D Scanner} with base and bluetooth dongle, for entering assembled PCBs into DUNE HWDB. Must read the 2D codes on the PTC serial labels and the Data Matrix on the Enclustra SoM label \\
         \hline
@@ -168,7 +168,6 @@ Both programs run as web pages on the lab server and are opened in a browser on 
         \includegraphics[width=0.55\textwidth]{images/setup_photo_stand.jpg}
         \caption{Photo stand at Penn: the Canon EOS Rebel T7 on a copy stand over the ESD mat, with two magnifier lamps for even lighting. Boards are photographed here off the test stand.}
         \label{photo_stand}
-        \label{microscope}
     \end{figure}
 
     \begin{figure}[h!]
@@ -414,7 +413,7 @@ An example front panel is shown in Figure~\ref{front_panel}. The orders of front
     \begin{enumerate}
         \item \textbf{Identification and Counting} – Verify that the correct number of panels has been received as per the purchase order. Record the quantity ordered and the quantity received.
         \item \textbf{Photo} – Photograph one panel from the delivery, outside face up, the same way round every time. Check there is no glare on the printing and the openings are sharp.
-        \item \textbf{Visual Inspection} – A sample (10\%) of panels should be examined under the microscope for cleanliness and any signs of physical damage, scratches, or any other defects that could impact functionality. Verify that all required components (e.g., thumb screws) are included.
+        \item \textbf{Visual Inspection} – A sample (10\%) of panels should be photographed with the Canon camera (101) and the photos examined for cleanliness and any signs of physical damage, scratches, or any other defects that could impact functionality. Verify that all required components (e.g., thumb screws) are included.
         \item \textbf{Mechanical fit check} – A sample (10\%) of panels should be used to verify overall dimensions, as well as the positions and sizes of mounting holes and connector openings, against the official drawings.
     \end{enumerate}
 
@@ -431,7 +430,7 @@ The front panels are not serialized, but each delivery should be recorded in the
 \noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.075\linewidth}>{\raggedright\arraybackslash}p{0.065\linewidth}@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit or limits} & \textbf{Kind} & \textbf{Now in}\\ \hline
 \texttt{front\_\allowbreak{}panel\_\allowbreak{}photo} & Photo of one panel from the delivery (file name) & image & Info & Sheet\\
-\texttt{fp\_\allowbreak{}microscope\_\allowbreak{}sample} & 10\% sample: clean, undamaged, thumb screws included & PASS/FAIL + defects & Check & Sheet\\
+\texttt{fp\_\allowbreak{}visual\_\allowbreak{}sample} & 10\% sample, from the Canon photos: clean, undamaged, thumb screws included & PASS/FAIL + defects & Check & Sheet\\
 \texttt{fp\_\allowbreak{}mechanical\_\allowbreak{}fit\_\allowbreak{}sample} & 10\% sample: dimensions, holes and openings match the drawings & PASS/FAIL & Check & Sheet\\
 \end{tabularx}
 \end{datarec}
@@ -452,7 +451,7 @@ An example bare PCB is shown in Figure~\ref{bare_pcb}. The PCBs will arrive from
             \end{enumerate}
         \item \textbf{Visual Inspection of Sample PCBs}
             \begin{enumerate}
-                \item Inspect the Sample Boards under the microscope according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reproduced here for clarity:
+                \item Photograph the front and back of the Sample Boards with the Canon camera (101) and inspect the photos, zoomed in on screen or in the AOI Parts Mapper (102), according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reproduced here for clarity:
                 \begin{enumerate}
                         \item Overall PCB appearance and cleanliness 
                         \item Surface quality: existence of pit, scratch or pin holes on printing traces or pad
@@ -495,7 +494,7 @@ The PTCs are not tracked by serial number until the assembly process is complete
 \subsubsection{Visual Inspection of Assembled PCBs}
 \label{section:visual_inspection3}
 
-An example of an assembled PCB is shown in Figure~\ref{assembled_pcb}. The PCBs will arrive from the vendor packaged in ESD safe bags. At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination. Counting and the certificate review are done once per delivery and go in the shipment record. The photos, the orientation check, the microscope inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).
+An example of an assembled PCB is shown in Figure~\ref{assembled_pcb}. The PCBs will arrive from the vendor packaged in ESD safe bags. At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination. Counting and the certificate review are done once per delivery and go in the shipment record. The photos, the orientation check, the photo inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).
 
     \begin{enumerate}
         \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order. Record the quantity ordered and the quantity received (shipment record).
@@ -514,8 +513,8 @@ An example of an assembled PCB is shown in Figure~\ref{assembled_pcb}. The PCBs 
                     \item Turn the board over top to bottom (the D-sub and SFP cages end up at the bottom) without moving the camera or the lights, and take the back photo.
                     \item Name each file with the serial number, the side and the date, and record the file names.
                 \end{enumerate}
-                \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part. For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The check can be done by eye or with the AOI Parts Mapper (item 102), which marks every polarised part on the photo, flags the ones that differ from the reference board and keeps the answers with the board serial. The orientation check helps the microscope inspection below; it does not replace it.
-                \item Inspect each assembled PCB under the microscope according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reporduced here for clarity:
+                \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part. For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The check can be done by eye or with the AOI Parts Mapper (item 102), which marks every polarised part on the photo, flags the ones that differ from the reference board and keeps the answers with the board serial. The orientation check helps the photo inspection below; it does not replace it.
+                \item Inspect the front and back photos of each assembled PCB, zoomed in on screen or in the AOI Parts Mapper (102), according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reporduced here for clarity:
                   \begin{enumerate}
                         \item Missing solder joints, particularly on through-hole components that also have surface-mount (SMD) pins
                         \item Excess solder paste or bridging between adjacent pins
@@ -549,7 +548,7 @@ Any assembled PCBs rejected from the visual inspection process and placed in the
 \texttt{photo\_\allowbreak{}back} & Back photo (file name) & image & Info & Sheet\\
 \texttt{orientation\_\allowbreak{}back} & Polarised parts on the back the right way round & PASS/FAIL & Check & Sheet\\
 \texttt{not\_\allowbreak{}correct} & For each part that is wrong: reference designator, kind of part, what is wrong (reversed, missing, wrong part, ...) & list & Info & Sheet\\
-\texttt{visual\_\allowbreak{}checklist} & Microscope checklist items (a)--(f), one result each & PASS/FAIL each & Check & Sheet\\
+\texttt{visual\_\allowbreak{}checklist} & Photo inspection checklist items (a)--(f), one result each & PASS/FAIL each & Check & Sheet\\
 \texttt{defects} & Each defect: written description and close-up photo (file name) & text + image & Info & Sheet\\
 \end{tabularx}
 \end{datarec}
@@ -1271,7 +1270,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 4.1 & \texttt{tester\_\allowbreak{}notes} & Anything unusual about the delivery & Spreadsheet & To add\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Front panels}}\\
 4.1.1 & \texttt{front\_\allowbreak{}panel\_\allowbreak{}photo} & Photo of one panel from the delivery (file name) & Spreadsheet & To add\\
-4.1.1 & \texttt{fp\_\allowbreak{}microscope\_\allowbreak{}sample} & 10\% sample: clean, undamaged, thumb screws included & Spreadsheet & To add\\
+4.1.1 & \texttt{fp\_\allowbreak{}visual\_\allowbreak{}sample} & 10\% sample, from the Canon photos: clean, undamaged, thumb screws included & Spreadsheet & To add\\
 4.1.1 & \texttt{fp\_\allowbreak{}mechanical\_\allowbreak{}fit\_\allowbreak{}sample} & 10\% sample: dimensions, holes and openings match the drawings & Spreadsheet & To add\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Bare PCBs}}\\
 4.1.2 & \texttt{bare\_\allowbreak{}pcb\_\allowbreak{}photo\_\allowbreak{}front} & Front photo of a bare PCB from the delivery (file name) & Spreadsheet & To add\\
@@ -1289,7 +1288,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 4.1.3 & \texttt{photo\_\allowbreak{}back} & Back photo (file name) & Spreadsheet & To add\\
 4.1.3 & \texttt{orientation\_\allowbreak{}back} & Polarised parts on the back the right way round & Spreadsheet & To add\\
 4.1.3 & \texttt{not\_\allowbreak{}correct} & For each part that is wrong: reference designator, kind of part, what is wrong (reversed, missing, wrong part, ...) & Spreadsheet & To add\\
-4.1.3 & \texttt{visual\_\allowbreak{}checklist} & Microscope checklist items (a)--(f), one result each & Spreadsheet & To add\\
+4.1.3 & \texttt{visual\_\allowbreak{}checklist} & Photo inspection checklist items (a)--(f), one result each & Spreadsheet & To add\\
 4.1.3 & \texttt{defects} & Each defect: written description and close-up photo (file name) & Spreadsheet & To add\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Board run header (one row per test run of a board)}}\\
 4.2.3 & \texttt{serial\_\allowbreak{}number} & PTC serial, scanned from the board's serial label & HWDB (automated) & Yes\\
