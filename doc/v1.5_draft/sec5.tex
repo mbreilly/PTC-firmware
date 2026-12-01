@@ -11,7 +11,7 @@ The QC spreadsheet (item 106) replaces the end of shift checklist. It holds ever
 \hline
 \textbf{Tab} & \textbf{What it holds} \\ \hline
 Shift log & One row per board run in the shift: serial, run number, run type, start time, the run's tab, its result and comments. Date, tester and location at the top; boards passed and failed at the bottom. \\ \hline
-Run template & Every manual field of a board run in procedure order (Sections 4.1.3 to 4.5.5): section, field, what, unit or limits, Min, Max, Value, Result, Notes and kind. Copied for each run and named \texttt{SERIAL-RUN}, for example \texttt{PTC013-1}. \\ \hline
+Run template & Every manual field of a board run in procedure order (Sections 5.1 to 5.5.5): section, field, what, unit or limits, Min, Max, Value, Result, Notes and kind. Copied for each run and named \texttt{SERIAL-RUN}, for example \texttt{PTC013-1}. \\ \hline
 Shipments & One row per delivery (Section~\ref{section:reception_checkout}): purchase order, counts, certificate review and the sample checks. \\ \hline
 Repairs & One row per repair (Section~\ref{section:repairs}). \\ \hline
 Fields & Every field in this procedure, where it is kept today and whether the HWDB holds it (the same list as Section~\ref{app:data}). \\ \hline
@@ -54,12 +54,12 @@ PTC012 & 1 & First test & 11:05 & PTC012-1 & \cellcolor{red!20}FAIL & 2 & WIB 3 
 \begin{tabularx}{\textwidth}{|l|l|X|c|c|c|c|}
 \hline
 \textbf{Sect.} & \textbf{Field} & \textbf{Unit or limits} & \textbf{Min} & \textbf{Max} & \textbf{Value} & \textbf{Result} \\ \hline
-4.3 & \texttt{vp12\_local} & V, 12.00--12.35 & 12.00 & 12.35 & 12.18 & \cellcolor{green!20}PASS \\ \hline
-4.3.1 & \texttt{ripple2} & V, 12.00--12.35 & 12.00 & 12.35 & 12.17 & \cellcolor{green!20}PASS \\ \hline
-4.3.1 & \texttt{ripple3} & V, 12.00--12.35 & 12.00 & 12.35 & 11.62 & \cellcolor{red!20}FAIL \\ \hline
-4.3.1 & \texttt{wib3\_led} & Yes/No & & & No & \cellcolor{red!20}FAIL \\ \hline
-4.3.2 & \texttt{boot\_current} & mA, about 100--200 (no limit yet) & & & 150 & no limit \\ \hline
-4.5.4 & \texttt{timing} & hex; status 0x8, locked & & & 0x8 & \cellcolor{green!20}PASS \\ \hline
+5.3 & \texttt{vp12\_local} & V, 12.00--12.35 & 12.00 & 12.35 & 12.18 & \cellcolor{green!20}PASS \\ \hline
+5.3.1 & \texttt{ripple2} & V, 12.00--12.35 & 12.00 & 12.35 & 12.17 & \cellcolor{green!20}PASS \\ \hline
+5.3.1 & \texttt{ripple3} & V, 12.00--12.35 & 12.00 & 12.35 & 11.62 & \cellcolor{red!20}FAIL \\ \hline
+5.3.1 & \texttt{wib3\_led} & Yes/No & & & No & \cellcolor{red!20}FAIL \\ \hline
+5.3.2 & \texttt{boot\_current} & mA, about 100--200 (no limit yet) & & & 150 & no limit \\ \hline
+5.5.4 & \texttt{timing} & hex; status 0x8, locked & & & 0x8 & \cellcolor{green!20}PASS \\ \hline
 \end{tabularx}
 \caption{Part of run tab PTC012-1 (mock data). Overall result: FAIL, 2 failed rows.}
 \label{tab:run_mock}

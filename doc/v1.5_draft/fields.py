@@ -41,7 +41,7 @@ GROUPS = [
         ("assembled_pcbs_certificate_file", "Vendor certificate and test reports (file names)", "PDF / Excel / image", "M"),
         ("assembled_pcb_certificate_review", "Certificate and test reports reviewed, no problems", "PASS/FAIL", "M"),
     ]),
-    ("photos", "4.1.3", "Assembled PCBs, per board (start of the board run)", [
+    ("photos", "5.1", "Assembled PCBs, per board (start of the board run)", [
         ("photo_front", "Front photo (file name: serial, side, date)", "image", "M"),
         ("orientation_front", "Polarised parts on the front the right way round", "PASS/FAIL", "M"),
         ("photo_back", "Back photo (file name)", "image", "M"),
@@ -51,7 +51,7 @@ GROUPS = [
         ("visual_checklist", "Photo inspection checklist items (a)--(f), one result each", "PASS/FAIL each", "M"),
         ("defects", "Each defect: written description and close-up photo (file name)", "text + image", "M"),
     ]),
-    ("run", "4.2.3", "Board run header (one row per test run of a board)", [
+    ("run", "5.2.3", "Board run header (one row per test run of a board)", [
         ("serial_number", "PTC serial, scanned from the board's serial label", "PTC\\#\\#\\#", "A"),
         ("tester_name", "Tester", "text", "A"),
         ("test_location", "Where the test was done", "text", "A"),
@@ -69,7 +69,7 @@ GROUPS = [
         ("tester_notes", "Notes on the run", "text", "A"),
         ("overall_result", "PASS only if every row of the run passed", "PASS/FAIL", "A"),
     ]),
-    ("prep", "4.2.3", "Test stand checklist", [
+    ("prep", "5.2.3", "Test stand checklist", [
         ("prep_cables_connected", "Cables plugged in with power off, strain relief holding them", "PASS/FAIL", "M"),
         ("prep_ptc_seated", "PTC seated in the guardrails, Samtec connectors flush", "PASS/FAIL", "M"),
         ("prep_qc_board_power", "QC board 24\\,V supply: voltage and current from the supply display; "
@@ -80,17 +80,17 @@ GROUPS = [
         ("prep_jumpers", "JT9, JT10, JT11 at 2--3, no other jumpers", "PASS/FAIL", "M"),
         ("prep_dip_film_removed", "Film removed from SWT1 and SWT2", "PASS/FAIL", "M"),
     ]),
-    ("power", "4.3", "Power up without the SoM", [
+    ("power", "5.3", "Power up without the SoM", [
         ("bare_power", "48\\,V supply current, no SoM", "mA, $\\leq 100$", "M"),
         ("vp12_local", "VP12\\_LOCAL test point on the DVM", "V, 12.00--12.35", "M"),
         ("local_led_12v", "12V\\_LOCAL front panel LED on", "Yes/No", "M"),
     ]),
-    ("dcdc", "4.3.1", "DC-DC converter checks (n = 0--5, 18 values)", [
+    ("dcdc", "5.3.1", "DC-DC converter checks (n = 0--5, 18 values)", [
         ("ripple{n}", "RIPPLE\\_n voltage on the DVM, SWT1 position n+1 only", "V, 12.00--12.35", "M"),
         ("ripple{n}\\_switch\\_period", "RIPPLE\\_n switching period on the scope", "$\\mu$s, 1.0--1.1", "M"),
         ("wib{n}\\_led", "WIB\\_n front panel LED on", "Yes/No", "M"),
     ]),
-    ("som", "4.3.2", "SoM and boot", [
+    ("som", "5.3.2", "SoM and boot", [
         ("som_serial", "SoM serial from its Data Matrix label", "10 digits", "M"),
         ("som_insertion", "SoM inserted without excess force, keying correct", "Yes/No", "M"),
         ("boot_current", "48\\,V supply current a few seconds after power on", "mA, about 100--200 "
@@ -103,14 +103,14 @@ GROUPS = [
         ("repeat_boots", "Good boots out of 5", "count, 5", "M"),
         ("ambient_temperature", "Room temperature", "\\textdegree C", "M"),
     ]),
-    ("load", "4.4.1", "DC-DC load test (n = 0--5, 30 values)", [
+    ("load", "5.4.1", "DC-DC load test (n = 0--5, 30 values)", [
         ("load{n}\\_25pct", "Load current at 25\\% (0x216)", "A, 1.4--1.6", "M"),
         ("load{n}\\_50pct", "Load current at 50\\% (0x226)", "A, 2.9--3.1", "M"),
         ("load{n}\\_75pct", "Load current at 75\\% (0x236)", "A, 4.4--4.6", "M"),
         ("load{n}\\_100pct", "Load current at about 100\\% (0x23e)", "A, 5.9--6.1", "M"),
         ("ripple{n}\\_full\\_load", "AC ripple at full load, RMS on the scope", "mV RMS, $\\leq 200$", "M"),
     ]),
-    ("sensors", "4.5.1", "I2C sensor tests (each reading saved with its result)", [
+    ("sensors", "5.5.1", "I2C sensor tests (each reading saved with its result)", [
         ("iv_sensors", "PTC sensors 0x67--0x6c (WIB 0--5) at 25\\% load: voltage and current each",
          "12.00--12.35\\,V; 1.4--1.6\\,A", "A"),
         ("iv_sensors", "PTC SoM sensor 0x6d: voltage and current", "12.00--12.35\\,V; $\\leq 2$\\,A", "A"),
@@ -123,11 +123,11 @@ GROUPS = [
         ("alert", "Each sensor's ALERT asserted and seen by the FPGA", "PASS/FAIL", "M"),
         ("over_temp_led", "OVER TEMP LED lit red during the alert test", "Yes/No", "M"),
     ]),
-    ("addr", "4.5.2", "Addressing", [
+    ("addr", "5.5.2", "Addressing", [
         ("crate_addr_{n}", "SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7)", "Yes/No", "M"),
         ("eeprom", "EEPROM read; the ID goes in eeprom\\_serial", "PASS/FAIL", "A"),
     ]),
-    ("mcu", "4.5.3", "Microcontroller and EtherCAT", [
+    ("mcu", "5.5.3", "Microcontroller and EtherCAT", [
         ("mcu_program_jtag", "MCU programmed over the XMC Link (J14)", "PASS/FAIL", "M"),
         ("mcu_program_insitu", "MCU programmed in situ with openocd", "PASS/FAIL", "M"),
         ("ecat_link_led", "EtherCAT LINK LED on after Toggle Free-Run", "Yes/No", "M"),
@@ -135,7 +135,7 @@ GROUPS = [
         ("ecat_debug_leds", "Debug LEDs ERR green, LINKB green, PHY LED2 blinking green", "Yes/No", "M"),
         ("ecat_run_led", "ECAT RUN LED on", "Yes/No", "M"),
     ]),
-    ("timing", "4.5.4", "Timing", [
+    ("timing", "5.5.4", "Timing", [
         ("timing", "PTC timing status register after the endpoint reset", "hex; status 0x8, locked", "M"),
         ("timing_link_led", "Timing LINK LED on", "Yes/No", "M"),
         ("timing_rx_led", "RX LED on", "Yes/No", "M"),
@@ -143,13 +143,13 @@ GROUPS = [
         ("timing_rtt", "Round trip time", "clock ticks, about 100 \\textcolor{red}{(no limit yet)}", "M"),
         ("timing_tx_led", "TX LED lit during the round trip test", "Yes/No", "M"),
     ]),
-    ("eth", "4.5.5", "Ethernet", [
+    ("eth", "5.5.5", "Ethernet", [
         ("gbe_link_led", "GbE LINK LED on", "Yes/No", "M"),
         ("gbe_ping", "PTC answers ping: packet loss and average time", "\\%, ms; 0\\% loss", "M"),
         ("gbe_throughput", "Transfer rate to the PTC", "MB/s, $> 12.5$", "M"),
         ("aux_led", "AUX LED on after writing its register", "Yes/No", "M"),
     ]),
-    ("repair", "4.8", "Repair record (one row per repair)", [
+    ("repair", "5.8", "Repair record (one row per repair)", [
         ("serial_number", "PTC serial", "PTC\\#\\#\\#", "M"),
         ("repair_number", "1 for the first repair of this serial, +1 for each later one", "integer", "M"),
         ("date", "When the repair was made", "date, time", "M"),

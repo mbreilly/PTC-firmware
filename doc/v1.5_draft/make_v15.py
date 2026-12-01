@@ -445,5 +445,65 @@ for _old, _new in [
 t = t.replace("        \\label{microscope}\n", "")
 assert "microscop" not in t.lower(), [l for l in t.splitlines() if "microscop" in l.lower()]
 
+# ---- split: Section 4 = shipment checks (once per delivery), Section 5 = test of an assembled PTC (user, 2026-12-01)
+import re as _re
+def _cut(a, b):
+    global t
+    i = t.index(a); j = t.index(b, i) + len(b)
+    piece = t[i:j]; t = t[:i] + t[j:]
+    return piece
+_s413 = t.index(r"\subsubsection{Visual Inspection of Assembled PCBs}")
+_i3 = t.index(r"        \item \textbf{Visual Inspection of Sample PCBs}", _s413)
+_end = t.index("\n    \\end{enumerate}\n\nAny assembled PCBs rejected", _s413)
+_item3 = t[_i3:_end]
+t = t[:_i3] + t[_end + 1:]
+_inner = _item3[_item3.index(r"\begin{enumerate}"):].rstrip()
+_inner = "\n".join(l[12:] if l.startswith(" " * 12) else l.lstrip() for l in _inner.splitlines())
+_rej = _cut("Any assembled PCBs rejected from the visual inspection", "reported to the vendor.\n")
+_box = _cut(r"\begin{datarec}{Assembled PCBs, per board (start of the board run)}", "\\end{datarec}\n")
+t = t.replace(r"""\section{Itemized QC Procedure}
+\label{section:procedure}
+""", r"""\section{Shipment Checks}
+\label{section:procedure}
+
+Done once for each delivery, before any board of the delivery is tested. Nothing in this section is repeated for each board: the test of each assembled PTC starts in Section~\ref{section:board_test}.
+""", 1)
+t = t.replace(r"The photos, the orientation check, the photo inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).",
+              r"The photos, the orientation check and the photo inspection of each board are the first steps of its test (Section~\ref{section:photo_inspection}).")
+_new = r"""%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\section{Testing an Assembled PTC}
+\label{section:board_test}
+
+Done for each assembled PTC, as one board run (Section~\ref{section:order}), and again for every retest (Section~\ref{section:repairs}). The delivery the board came in must already have its shipment record (Section~\ref{section:procedure}).
+
+\subsection{Photo Inspection}
+\label{section:photo_inspection}
+
+The first step of a board run. Wear all PPE. Take the photos off the test stand, before the SoM and the heatsinks are fitted, so that no part is hidden.
+
+""" + _inner + "\n\n" + _rej + "\n" + _box + "\n"
+_k = t.index("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%\n\\newpage\n\\subsection{QC Test Stand Preparation}")
+t = t[:_k] + _new + "\n" + t[_k:].replace("%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%\n\\newpage\n", "\\newpage\n", 1)
+t = t.replace(r"\item Take a high resolution photograph of the front and back of each board, and upload to the DUNE HWDB. Take the photos off the test stand, before the SoM and the heatsinks are fitted, so that no part is hidden:",
+              r"\item Take a high resolution photograph of the front and back of the board with the Canon camera (101), and upload both to the DUNE HWDB:")
+# intro / overview references
+t = t.replace(r"\item Section~\ref{section:procedure} shows the step by step procedures required to perform the QC tests.",
+              r"\item Section~\ref{section:procedure} gives the checks done once for each shipment, and Section~\ref{section:board_test} the step by step test of each assembled PTC.")
+t = t.replace(r"Section numbers refer to Section~\ref{section:procedure}.", r"Section numbers refer to Sections~\ref{section:procedure} and~\ref{section:board_test}.")
+t = t.replace(r"Every step in Section~\ref{section:procedure} ends", r"Every step in Sections~\ref{section:procedure} and~\ref{section:board_test} ends")
+# section numbers written in the text: 4.1.3 (per board) -> 5.1, 4.2-4.8 -> 5.2-5.8
+for _o, _n in [("or the per-delivery part of 4.1.3)", "or 4.1.3)"), ("orientation check (4.1.3)", "orientation check (5.1)"),
+               ("2 & 4.1.3 front photo", "2 & 5.1 front photo"), ("orientation checks (4.1.3) need not", "orientation checks (5.1) need not"),
+               ("at the start of the run (4.1.3)", "at the start of the run (5.1)"),
+               ("with the orientation checks (4.1.3).", "with the orientation checks (5.1)."),
+               (r"\subsubsection{Visual Inspection of Assembled PCBs}", r"\subsubsection{Assembled PCBs}")]:
+    assert t.count(_o) == 1, _o
+    t = t.replace(_o, _n)
+_pat = _re.compile(r"(?<![\d.\w\-])4\.([2-8])((?:\.\d)?)(?![\d\-])")
+t = "\n".join(l if l.startswith("v1.") or "datarec" in l or r"\texttt{" in l and "& Reading &" in l else _pat.sub(r"5.\1\2", l)
+              for l in t.split("\n"))
+assert "4.1.3 front" not in t
+
 open(dst, "w").write(t)
 print("ok", dst, len(t))
