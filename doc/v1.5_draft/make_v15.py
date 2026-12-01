@@ -276,6 +276,9 @@ before("\n" + HR + "\n\\newpage\n\\subsection{Mechanical Installations}", "\n" +
 # the file in doc/images is WEIC.png; weic.png only works on case-insensitive file systems
 rep(r"{images/weic.png}", r"{images/WEIC.png}")
 
+# keep the equipment tables where they are written (v1.4's [h] lets the longer table 1 float to the end)
+rep(r"\begin{table}[h]" + "\n", r"\begin{table}[H]" + "\n", count=3)
+
 # ---- packing, repairs, summary --------------------------------------------------------------------------------
 rep(r"Ensure that the overall test result for the DUT is entered in the HWDB.",
     r"Ensure that the overall test result for the DUT is entered in the HWDB: PASS only if every recorded row of the run passed.")
