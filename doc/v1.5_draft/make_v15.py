@@ -460,7 +460,7 @@ t = t[:_i3] + t[_end + 1:]
 _inner = _item3[_item3.index(r"\begin{enumerate}"):].rstrip()
 _inner = "\n".join(l[12:] if l.startswith(" " * 12) else l.lstrip() for l in _inner.splitlines())
 _rej = _cut("Any assembled PCBs rejected from the visual inspection", "reported to the vendor.\n")
-_box = _cut(r"\begin{datarec}{Assembled PCBs, per board (start of the board run)}", "\\end{datarec}\n")
+_box = _cut(r"\begin{datarec}{Photo inspection (start of the board run)}", "\\end{datarec}\n")
 t = t.replace(r"""\section{Itemized QC Procedure}
 \label{section:procedure}
 """, r"""\section{Shipment Checks}

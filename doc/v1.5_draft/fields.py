@@ -41,7 +41,7 @@ GROUPS = [
         ("assembled_pcbs_certificate_file", "Vendor certificate and test reports (file names)", "PDF / Excel / image", "M"),
         ("assembled_pcb_certificate_review", "Certificate and test reports reviewed, no problems", "PASS/FAIL", "M"),
     ]),
-    ("photos", "5.1", "Assembled PCBs, per board (start of the board run)", [
+    ("photos", "5.1", "Photo inspection (start of the board run)", [
         ("photo_front", "Front photo (file name: serial, side, date)", "image", "M"),
         ("orientation_front", "Polarised parts on the front the right way round", "PASS/FAIL", "M"),
         ("photo_back", "Back photo (file name)", "image", "M"),

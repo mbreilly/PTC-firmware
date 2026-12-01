@@ -80,7 +80,7 @@ def rows_for_run():
                     r["kind"] = "Check"; r["choices"] = "Yes,No"
                 elif any(x in r for x in ("lo", "hi", "gt")):
                     r["kind"] = "Reading"
-                elif "hex" in u:
+                elif "hex;" in u:
                     r["kind"] = "Reading"; r["judge"] = True
                 elif "no limit" in u:
                     r["kind"] = "Reading"
@@ -277,6 +277,7 @@ sl["A30"] = "Notes"; sl["B30"].fill = YEL
 for c in ("A28", "A29", "A30", "D28", "D29"):
     sl[c].font = Font(name=F, bold=True)
 sl.freeze_panes = "A7"
+sl.page_setup.orientation = "landscape"; sl.page_setup.fitToWidth = 1; sl.page_setup.fitToHeight = 0; sl.sheet_properties.pageSetUpPr.fitToPage = True
 
 run_sheet(wb, "Run template", blank=True)
 run_sheet(wb, "PTC011-1", "PTC011")
