@@ -1,0 +1,66 @@
+\section{QC Spreadsheet}
+\label{app:results}
+
+The QC spreadsheet (item 106) replaces the end of shift checklist. It holds every value in the \emph{Data to record} boxes marked \emph{Sheet} until the HWDB record includes them (Section~\ref{section:recording}); values the automated test suite writes to the HWDB are not repeated in it. A mock workbook with example data, \texttt{PTC\_QC\_spreadsheet\_mock.xlsx}, comes with this document. Yellow cells are filled in by the tester; the result cells are worked out from the value and its limits.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{Tab} & \textbf{What it holds} \\ \hline
+Shift log & One row per board run in the shift: serial, run number, run type, start time, the run's tab, its result and comments. Date, tester and location at the top; boards passed and failed at the bottom. \\ \hline
+Run template & Every manual field of a board run in procedure order (Sections 4.1.3 to 4.5.5): section, field, what, unit or limits, Min, Max, Value, Result, Notes and kind. Copied for each run and named \texttt{SERIAL-RUN}, for example \texttt{PTC013-1}. \\ \hline
+Shipments & One row per delivery (Section~\ref{section:reception_checkout}): purchase order, counts, certificate review and the sample checks. \\ \hline
+Repairs & One row per repair (Section~\ref{section:repairs}). \\ \hline
+Fields & Every field in this procedure, where it is kept today and whether the HWDB holds it (the same list as Section~\ref{app:data}). \\ \hline
+\end{tabularx}
+\caption{Tabs of the QC spreadsheet}
+\label{tab:sheet_tabs}
+\end{table}
+
+\subsection*{Filling in a board run}
+\begin{enumerate}
+    \item At the start of the board run, copy \emph{Run template}, name the copy \texttt{SERIAL-RUN}, and add a row to the \emph{Shift log} with that tab name.
+    \item Work through the procedure and fill the Value cell of each row as the step is done. Checks are chosen from a list (PASS/FAIL or Yes/No). Readings are typed as numbers in the unit shown; the Result cell turns PASS or FAIL against Min and Max. Hex register readings are judged by the tester, who sets their Result. Info rows and readings with no limit yet have no result.
+    \item The run's overall result, at the top of its tab and in the Shift log, is FAIL as soon as any row fails, INCOMPLETE while a judged row is still empty, and PASS when every judged row has passed.
+    \item A failed board goes to repair (Section~\ref{section:repairs}): add a row to \emph{Repairs}, then test it again as a new run (Run type \emph{Retest after repair}) on a new tab. Earlier runs are never overwritten.
+\end{enumerate}
+
+\subsection*{End of shift}
+Before leaving, check that every board run of the shift has a row in the \emph{Shift log} with a result, that every FAIL has a comment saying what failed and where the board went, and save the workbook to the shared QC folder. Table~\ref{tab:shift_log_mock} shows the Shift log of the mock workbook and Table~\ref{tab:run_mock} part of a failed run.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|l|c|l|c|l|c|c|X|}
+\hline
+\textbf{Serial} & \textbf{Run} & \textbf{Run type} & \textbf{Start} & \textbf{Run tab} & \textbf{Result} & \textbf{Failed} & \textbf{Comments} \\ \hline
+PTC011 & 1 & First test & 09:30 & PTC011-1 & \cellcolor{green!20}PASS & 0 & All steps passed; labelled and boxed for shipping. \\ \hline
+PTC012 & 1 & First test & 11:05 & PTC012-1 & \cellcolor{red!20}FAIL & 2 & WIB 3 converter low (11.62\,V), WIB\_3 LED off. Sent to repair. \\ \hline
+ & & & & & & & \\ \hline
+\multicolumn{8}{|l|}{Date 2026-12-01 \quad Tester A. Tester \quad Location Penn HEP lab \quad Passed 1 \quad Failed 1} \\ \hline
+\end{tabularx}
+\caption{Shift log tab (mock data)}
+\label{tab:shift_log_mock}
+\end{table}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.3}
+\begin{tabularx}{\textwidth}{|l|l|X|c|c|c|c|}
+\hline
+\textbf{Sect.} & \textbf{Field} & \textbf{Unit or limits} & \textbf{Min} & \textbf{Max} & \textbf{Value} & \textbf{Result} \\ \hline
+4.3 & \texttt{vp12\_local} & V, 12.00--12.35 & 12.00 & 12.35 & 12.18 & \cellcolor{green!20}PASS \\ \hline
+4.3.1 & \texttt{ripple2} & V, 12.00--12.35 & 12.00 & 12.35 & 12.17 & \cellcolor{green!20}PASS \\ \hline
+4.3.1 & \texttt{ripple3} & V, 12.00--12.35 & 12.00 & 12.35 & 11.62 & \cellcolor{red!20}FAIL \\ \hline
+4.3.1 & \texttt{wib3\_led} & Yes/No & & & No & \cellcolor{red!20}FAIL \\ \hline
+4.3.2 & \texttt{boot\_current} & mA, about 100--200 (no limit yet) & & & 150 & no limit \\ \hline
+4.5.4 & \texttt{timing} & hex; status 0x8, locked & & & 0x8 & \cellcolor{green!20}PASS \\ \hline
+\end{tabularx}
+\caption{Part of run tab PTC012-1 (mock data). Overall result: FAIL, 2 failed rows.}
+\label{tab:run_mock}
+\end{table}

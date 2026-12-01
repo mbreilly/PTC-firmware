@@ -37,6 +37,7 @@ rep(r"\usepackage{url}", r"""\usepackage{url}
 \usepackage{float}
 \usepackage{longtable}
 \usepackage{mdframed}
+\usepackage{colortbl}
 \usepackage{textcomp}
 % "Data to record" box: the values a step produces, their unit and acceptance, and where
 % they are kept today (HWDB = written by the automated test suite; Sheet = QC spreadsheet)
@@ -89,7 +90,7 @@ rep(r"""    \end{tabularx}
         \hline
         105 & Reference board & A known-good assembled PTC. Its front and back photos are the baseline for the component orientation check (4.1.3) \\
         \hline
-        106 & QC spreadsheet & Holds the values in the \emph{Data to record} boxes marked \emph{Sheet} until the HWDB record includes them (Section~\ref{section:recording}) \\
+        106 & QC spreadsheet & Holds the values in the \emph{Data to record} boxes marked \emph{Sheet} until the HWDB record includes them (Sections~\ref{section:recording} and~\ref{app:results}) \\
     \end{tabularx}
     \caption{List of visual inspection components and their corresponding codes}
     \label{tab:visual_components}
@@ -423,6 +424,12 @@ rep(r"""        \includegraphics[scale=1.25]{images/microscope.png}
     r"""        \includegraphics[width=0.55\textwidth]{images/setup_photo_stand.jpg}
         \caption{Photo stand at Penn: the Canon EOS Rebel T7 on a copy stand over the ESD mat, with two magnifier lamps for even lighting. Boards are photographed here off the test stand.}
         \label{photo_stand}""")
+
+# Section 5: the QC spreadsheet replaces the end of shift checklist (text in sec5.tex)
+import os as _os
+_a = t.index(r"\section{End of Shift Checklist}")
+_b = t.index("%%%%", _a)
+t = t[:_a] + open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "sec5.tex")).read() + "\n" + t[_b:]
 
 open(dst, "w").write(t)
 print("ok", dst, len(t))
