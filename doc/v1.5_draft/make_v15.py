@@ -70,19 +70,32 @@ rep(r"""    \item Section~\ref{section:procedure} shows the step by step procedu
 rep(r"101 & Digital camera capable of 12MP &  For taking high resolution photographs of both sides of assembled boards \\",
     r"101 & Canon EOS Rebel T7 DSLR camera (24\,MP) & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. Mounted on a fixed stand above the ESD mat and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\")
 rep(r"102 & Microscope and camera &  For reception checkout of defects in front panels and bare PCBs \\",
-    r"""102 & Microscope and camera; AOI Parts Mapper software & Microscope and camera: for reception checkout of defects in front panels and bare PCBs. \textbf{AOI Parts Mapper}: automated optical inspection software developed at Penn for the PTC, running as a web page on the lab server, \url{http://128.91.45.130/aoi/}. It places every part from the board's ODB++ design and BOM onto the front and back photos (lined up on the fiducials) and compares each board with the reference board (105): polarised parts (capacitors, diodes, LEDs, ICs) for orientation, every checked part for presence. The tester answers each flagged part (good, bad, missing, not stuffed, covered); answers given on the reference board set the expected state for every later board, and the answers train its models for missing parts and polarity. An inspection gives PASS, FAIL or NEEDS A LOOK per board with a report, and every check is kept in its database with the board serial \\""")
+    r"102 & Microscope and camera; AOI Parts Mapper software & Microscope and camera: for reception checkout of defects in front panels and bare PCBs. AOI Parts Mapper: inspection of the board photos (Section~\ref{section:software}) \\")
 rep(r"for entering assembled PCBs into DUNE HWDB  \\",
     r"for entering assembled PCBs into DUNE HWDB. Must read the 2D codes on the PTC serial labels and the Data Matrix on the Enclustra SoM label \\")
 rep(r"""    \end{tabularx}
-    \caption{List of visual inspection components and their corresponding codes}""",
+    \caption{List of visual inspection components and their corresponding codes}
+    \label{tab:visual_components}
+\end{table}""",
     r"""        \hline
-        104 & Label printers and label designer software & Brother QL-810W (29\,mm continuous tape) and Brother PT-D600 (TZe tape) on the lab server. Labels are made and printed from the \textbf{label designer} web page, \url{http://128.91.45.130/labels/} (Penn network or VPN; shared lab login): choose the printer, pick a template bound to it (e.g.\ the 10\,mm PTC serial label: a DataMatrix code with the serial printed beside it), check the preview and print, one label or a chain of serials. The PTC serial label code must be readable by the code scanner (103) \\
+        104 & Label printers and label designer software & Brother QL-810W (29\,mm tape) and Brother PT-D600 (TZe tape), printed from the label designer (Section~\ref{section:software}) \\
         \hline
         105 & Reference board & A known-good assembled PTC. Its front and back photos are the baseline for the component orientation check (4.1.3) \\
         \hline
         106 & QC spreadsheet & Holds the values in the \emph{Data to record} boxes marked \emph{Sheet} until the HWDB record includes them (Section~\ref{section:recording}) \\
     \end{tabularx}
-    \caption{List of visual inspection components and their corresponding codes}""")
+    \caption{List of visual inspection components and their corresponding codes}
+    \label{tab:visual_components}
+\end{table}
+
+\subsubsection{Inspection and Label Software}
+\label{section:software}
+
+Both programs run as web pages on the lab server and are opened in a browser on the Penn network or VPN, with the shared lab login.
+
+\textbf{AOI Parts Mapper} (item 102), \url{http://128.91.45.130/aoi/}: automated optical inspection software developed at Penn for the PTC. It places every part from the board's ODB++ design and BOM onto the front and back photos, lined up on the fiducials, and compares each board with the reference board (105): polarised parts (capacitors, diodes, LEDs, ICs) for orientation, and every checked part for presence. The tester answers each flagged part: good, bad, missing, not stuffed or covered. Answers given on the reference board set the expected state for every later board, and the answers train its models for missing parts and polarity. An inspection gives PASS, FAIL or NEEDS A LOOK for each board, with a report, and every check is kept in its database under the board serial.
+
+\textbf{Label designer} (item 104), \url{http://128.91.45.130/labels/}: makes and prints labels on either printer. Choose the printer, pick a template made for it (for example the 10\,mm PTC serial label: a DataMatrix code with the serial printed beside it), check the preview, and print one label or a chain of serials. The code on the PTC serial label must be readable by the code scanner (103).""")
 rep(r"""        \hline
         103 & Code Scanner""", r"""        \hline
         103 & Code Scanner""")
