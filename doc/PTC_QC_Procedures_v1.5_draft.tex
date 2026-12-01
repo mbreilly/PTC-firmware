@@ -1,0 +1,1295 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage{graphicx}
+\usepackage{enumitem} 
+\usepackage{hyperref} 
+\usepackage{listings}
+
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    pdftitle={PTC QC Procedures v1.5 (draft)},
+    pdfpagemode=FullScreen,
+    }
+
+
+    
+\usepackage{xcolor}
+\usepackage[a4paper, top=0.8in, bottom=0.8in, left=0.8in, right=0.8in]{geometry}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{url}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{mdframed}
+\usepackage{textcomp}
+% "Data to record" box: the values a step produces, their unit and acceptance, and where
+% they are kept today (HWDB = written by the automated test suite; Sheet = QC spreadsheet)
+\definecolor{recbg}{RGB}{238,244,251}
+\definecolor{recline}{RGB}{35,85,150}
+\newenvironment{datarec}[1]{\par\begin{mdframed}[backgroundcolor=recbg, linecolor=recline,
+  linewidth=0.8pt, innertopmargin=5pt, innerbottommargin=5pt, innerleftmargin=6pt,
+  innerrightmargin=6pt, skipabove=8pt, skipbelow=8pt]\footnotesize
+  \renewcommand{\arraystretch}{1.15}\noindent\textbf{\textcolor{recline}{Data to record: #1}}\par\smallskip}
+  {\end{mdframed}}
+
+\title{\textbf{PTC Quality Control Test Setup \\ \& Quality Control Procedure}}
+\author{}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+
+\begin{center}
+\renewcommand{\arraystretch}{1.2}  % More vertical spacing
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Version} & \textbf{Date} & \textbf{Author} & \textbf{Notes} \\
+\hline
+v0.0 & 2025-11-21 & A. Nikolica & Initial draft \\
+v0.1 & 2025-12-03 & D. Drobner & Add JTAG in-situ programming \\
+v1.0 & 2025-12-03 & A. Nikolica & Add WEIC figure in last section \\
+v1.1 & 2026-03-26 & A. Nikolica & Corrections in dune-daq section \\
+v1.2 & 2026-04-01 & A. Nikolica & Clarifications in 4.2.2 and 4.4.5 for timing tests \\
+v1.3 & 2026-05-28 & C. Zuschmidt & Modified testing based on first runthrough of procedures \\
+v1.4 & 2026-09-30 & C. Zuschmidt & Integrated procedure for automated tests; testing redundancies not yet removed until further finalization \\
+v1.5 & 2026-12-01 & Penn PTC production & DRAFT. Data to record added to every step, with a summary table (Section~\ref{app:data}); steps corrected from the production test runs of Oct--Nov 2026; retests and repairs (Section~\ref{section:repairs}). Open items in \textcolor{red}{red}. Not approved. \\
+\hline
+
+\end{tabularx}
+\end{center}
+
+\vspace{2em}  
+
+
+\tableofcontents
+\newpage
+
+\section{Introduction}
+
+This document will guide the reader through the process of testing the Power and Timing Cards (PTCs) used in the DUNE experiment. PTCs sit outside the cryostat and operate at ambient temperature. There is one PTC per warm electronics interface crate (WEIC) which powers up to 6 warm interface boards (WIBs) in the WEIC with 12V at up to 6A. Each DC-DC converter to a WIB can be turned on an off independently. The PTC fans out the encoded timing stream from its front panel SFP to each WIB, and accepts timing transmission back from one WIB at a time via a priority encoding scheme. PTC can monitor its own voltages, currents, and some PCB surface temperatures. It also has an I2C interface to WIBs for sensor reading or arbitrary communication with the FPGA. The PTC has an EtherCAT interface to the detector safety system (DSS), and a gigabit Ethernet (GbE) interface to the slow control (SC) system.  
+
+\vskip 1 cm
+
+The procedure includes three main stages: 
+
+\begin{itemize}
+    \item Reception check: photo taking, visual inspection, vendor documentation check
+    \item QC testing: determine that components are installed correctly by running functional tests for power up, and FPGA and microcontroller programming
+    \item Installation of front panels and heatsinks, and storage for shipping
+\end{itemize}
+
+The reception checks are recorded once per delivery in a \textbf{shipment record}. Everything after that is recorded per board, in a \textbf{board run}: one complete pass of one PTC through the procedure. A board that is tested again (a retest, or a retest after a repair) gets a new run under the same serial number; earlier runs are never overwritten.
+
+\vskip 1 cm
+
+The document is structured as follows:
+
+\begin{itemize}
+    \item Section~\ref{section:equipment} provides a detailed overview of all equipment used during QC testing: hardware, software, and tools
+    
+    \item Section~\ref{section:overview} offers a quick view of the workflow of each of the processes in the QC testing
+    
+    \item Section~\ref{section:procedure} shows the step by step procedures required to perform the QC tests. Each step ends with a \emph{Data to record} box listing every value it produces
+
+    \item Section~\ref{app:data} lists every recorded value in one table, with where it is kept today and whether it still has to be added to the HWDB
+    
+\end{itemize}
+
+
+
+\vskip 1cm
+
+\textbf{We strongly recommend that the reader goes through this manual entirely before starting to perform any tests}.
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+\clearpage
+
+\section{List of Equipment}
+\label{section:equipment}
+
+Tables~\ref{tab:visual_components}-\ref{tab:tester_wearing} describe all the equipment necessary to perform the QC tests. 
+
+\subsection{Visual Inspection}
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.3} 
+    \begin{tabularx}{\textwidth}{|c|X|X|}
+        \hline
+        \textbf{Code} & \textbf{Name} & \textbf{Notes} \\ 
+        \hline
+        101 & Digital camera capable of 12MP & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. A DSLR such as the Canon EOS Rebel T7 (24\,MP) on a fixed mount, so every photo is taken from the same height with the same lighting \\ 
+        \hline
+        102 & Microscope and camera &  For reception checkout of defects in front panels and bare PCBs \\ 
+        \hline
+        103 & Code Scanner & \href{https://tera-digital.com/products/d6100-2d-wireless-barcode-scanner-with-stand}{Tera 1D \& 2D Scanner} with base and bluetooth dongle, for entering assembled PCBs into DUNE HWDB. Must read the 2D codes on the PTC serial labels and the Data Matrix on the Enclustra SoM label \\
+        \hline
+        \hline
+        104 & Label printer & For the PTC serial labels: a 2D code (DataMatrix) with the serial printed beside it, e.g.\ Brother QL-810W with 29\,mm tape \\
+        \hline
+        105 & Reference board & A known-good assembled PTC. Its front and back photos are the baseline for the component orientation check (4.1.3) \\
+        \hline
+        106 & QC spreadsheet & Holds the values in the \emph{Data to record} boxes marked \emph{Sheet} until the HWDB record includes them (Section~\ref{section:recording}) \\
+    \end{tabularx}
+    \caption{List of visual inspection components and their corresponding codes}
+    \label{tab:visual_components}
+\end{table}
+
+\vskip 1 cm
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[scale=1.25]{images/microscope.png} 
+        \caption{Visual inspection components (microscope and camera)}
+        \label{microscope}
+    \end{figure}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[scale=1]{images/scanner.png} 
+        \caption{Visual inspection components (scanner)}
+        \label{scanner}
+    \end{figure}
+
+\newpage
+\subsection{QC Board Test Station}
+The QC board is the main test structure which PTC plugs into. All the associated hardware and software are listed in Table~\ref{tab:qc_components}, and illustrated in Figures~\ref{qc_test_stand} -- Figures~\ref{qc_test_stand_close}.
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.1} 
+    \begin{tabularx}{\textwidth}{|c|X|X|}
+        \hline
+        \textbf{Code} & \textbf{Name} & \textbf{Notes} \\ 
+        \hline
+        201 & QC test board &  Main test structure, with strain relief structure for cabling \\ 
+        \hline
+        202 & 24V @ 3A laboratory power supply and cable  &  24V for QC board, 12V for cooling fans \\ 
+        \hline
+        203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT) \\ 
+        \hline
+        204 & Oscilloscope, at least 2 channels and probes, at least 100MHz bandwidth  &  For probing QC board test points (and PTC test points if required for debugging) \\ 
+        \hline
+        205 & Digital volt meter (DVM)  &  For probing test points\\ 
+        \hline
+        206 & Linux machine  &  For test scripts, timing server, HWDB \\ 
+        \hline
+        207 & 3x Ethernet cables  &  For QC board, PTC GbE connection, and EtherCAT connection \\ 
+        \hline
+        208 & GbE media converter & 10GTek A7S2-33-1GX1GT-SFP/GT3 for PTC front panel to network switch \\ 
+        \hline
+        209 & GbE network switch & For connecting PTC and QC board to Linux machine  \\ 
+        \hline
+        210 & Windows machine  & For running Beckhoff TwinCAT (EtherCAT software) \\ 
+        \hline
+        211 & 10/100 media converter &  tp-link MC100CM Fast Ethernet Media Converter, for connecting PTC front panel to Windows machine \\ 
+        \hline
+        212 & 3x SFP modules & 10Gtek ASF85-24-X2-D (GbE), SFP-100FX-31-I, FS P/N 12713 (EtherCAT), SFP1G-SX-85, FS P/N 11774 (timing) \\ 
+        \hline
+        213 & 3x fibers & 1m LC to LC OM1, FS P/N 42095 (GbE and timing), 1m LC to SC OM3, FS P/N 41751 (EtherCAT) \\
+        \hline
+        214 & SD card writer & For preparing bootable SD cards for PTC \\
+        \hline
+        215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\
+        \hline
+    \end{tabularx}
+    \caption{List of QC test stand components and their corresponding codes}
+    \label{tab:qc_components}
+\end{table}
+
+\vskip 0.8 cm
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[scale=0.7]{images/qc_test_stand.png} 
+        \caption{PTC test setup}
+        \label{qc_test_stand}
+    \end{figure}
+
+\newpage
+
+\vskip 0.8 cm
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[scale=1.0]{images/qc_test_stand_close.png} 
+        \caption{Closeup of QC board and DUT}
+        \label{qc_test_stand_close}
+    \end{figure}
+
+
+\newpage
+\subsection{Personal Protective Equipment (PPE) for Tester}
+
+The list of PPE that the tester should wear while performing QC tests is shown in Table~\ref{tab:tester_wearing}, and illustrated in Figure~\ref{PPE_parts}.
+
+\begin{table}[h]
+    \centering
+    \renewcommand{\arraystretch}{1.3} 
+    \begin{tabularx}{\textwidth}{|c|X|X|}
+        \hline
+        \textbf{Code} & \textbf{Name} & \textbf{Notes} \\ 
+        \hline
+        301 & Long Pants &  \\ 
+        \hline
+        302 & Long Sleeve Top &   \\ 
+        \hline
+        303 & Closed Toe Shoes &    \\ 
+        \hline
+        304 & ESD-safe gloves or Latex gloves  & While plugging/unplugging newly assembled PTCs into QC board \\ 
+        \hline
+        305 & Antistatic Wrist Strap  & Connect to ESD monitoring while handling hardware   \\ 
+        \hline
+    \end{tabularx}
+    \caption{List of PPE for the tester to wear during QC tests.}
+    \label{tab:tester_wearing}
+\end{table}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[scale=1.0]{images/ppe_parts.png} 
+        \caption{PPE Components}
+        \label{PPE_parts}
+    \end{figure}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+
+\section{Quick Overview of the Operation Procedure}
+\label{section:overview}
+
+The overall operation procedure consists of 4 phases: reception checks, manual QC tests, semi-automated QC tests, and final assembly. The reception checks consist of examining front panels and bare PCBs before components are assembled onto the PTCs. After the components are installed and delivered from the assembler, photos are taken and polarized component orientations are checked. A high level overview of these steps are in EDMS document 338406. Manual QC tests consist of measurements that must be taken with DVM or oscilloscope, and tests that involve asserting DIP switches or jumpers on the boards. Semi-automated tests are run by script and generate text output. Final assembly involved installing heatsinks and front panels, and preparing the boards for packaging and shipment.
+
+\subsection{Order of the Steps}
+\label{section:order}
+
+The order below puts each step where the board is in the right state for it and the data it needs is already known. Section numbers refer to Section~\ref{section:procedure}.
+
+\smallskip
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}rX@{}}
+\multicolumn{2}{@{}l}{\textbf{Shipment record (once per delivery)}}\\
+1 & Tester, purchase order, batch number and the product in the delivery: front panels, bare PCBs or assembled PCBs. Each delivery holds one kind of product; another product on the same purchase order is a separate record.\\
+2 & That product's checks only (4.1.1, 4.1.2 or the per-delivery part of 4.1.3): counts, photos, vendor certificates, samples, notes.\\[3pt]
+\multicolumn{2}{@{}l}{\textbf{Board run (once per PTC, and again for every retest)}}\\
+0 & Before testing: print serial labels for a batch of new boards and stick one on each board.\\
+1 & Tester name and serial scan (moved from the end of 4.2.3). Look the serial up: a new board, a retest (record why), or a retest after a repair (record the repair first, Section~\ref{section:repairs}).\\
+2 & 4.1.3 front photo, then the front orientation check; back photo, then the back orientation check. Off the test stand, before the SoM and heatsinks are fitted. Not repeated on a retest unless parts were changed.\\
+3 & 4.2.3 test stand checklist, including the QC board supply readings.\\
+4 & 4.3.1 power checks without the SoM.\\
+5 & Fit the SoM; 4.3.2 SoM and boot tests; record the room temperature.\\
+6 & Automated tests (4.5): EEPROM, memory, PTC sensors, QC board sensors at 25\% load, temperatures, sensor alerts and the OVER TEMP LED. Done before the load test so a board with a bad sensor or EEPROM fails before the long load sequence.\\
+7 & 4.4.1 DC-DC load test, converter by converter, with the RMS ripple at full load.\\
+8 & 4.5.2 crate address switches.\\
+9 & 4.5.4 timing: PTC lock, QC board lock, LEDs, round trip.\\
+10 & 4.5.5 Ethernet: LINK LED, ping, throughput, AUX LED.\\
+11 & 4.5.3 microcontroller and EtherCAT (moved to the end, since it is done from the Windows machine).\\
+12 & Notes; overall result: PASS only if every recorded row passed.\\
+\end{tabularx}
+
+\subsection{Recording Results}
+\label{section:recording}
+
+Every step in Section~\ref{section:procedure} ends with a \emph{Data to record} box. Each row gives a field name, what to record, the unit and acceptance criterion, and where the value is kept today:
+
+\begin{itemize}
+    \item \textbf{HWDB}: produced by the automated test suite (Section~\ref{section:automated_test}) and written to the board's HWDB record with its result.
+    \item \textbf{Sheet}: read or judged by the tester. \textbf{For now these values are entered in the QC spreadsheet}, one row per board run (one row per delivery for shipment records, one row per repair for repair records), using the field names as column names. \textbf{All of them should be in the HWDB}: the summary table in Section~\ref{app:data} lists them so the HWDB record can be extended to hold them, after which the spreadsheet is no longer needed.
+\end{itemize}
+
+Rules for every record:
+\begin{itemize}
+    \item Every spreadsheet row starts with the board serial number, the run number, the date and time, and the tester's name, so it can be matched to the HWDB record of the same run.
+    \item Record the value read, with its unit, not only PASS/FAIL. A value with limits is PASS when it is inside them (limits are inclusive); the tester does not judge it separately.
+    \item Yes/No checks are worded so that Yes is the good answer, and are recorded as PASS (Yes) or FAIL (No).
+    \item A step that could not be done (for example the equipment was not available) is recorded as ERROR with a note, not left blank.
+    \item Photos are kept as files named with the serial number, the side and the date, and the file name is recorded.
+    \item The overall result of a run is PASS only if every recorded row of that run is PASS.
+\end{itemize}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+
+
+\section{Itemized QC Procedure}
+\label{section:procedure}
+
+\subsection{Reception Checkout}
+\label{section:reception_checkout}
+
+    \textbf{Note:} For all visual inspections, the \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+
+The checks of 4.1.1--4.1.3 that concern a whole delivery are recorded once per delivery in a \textbf{shipment record}, not repeated with every board. Start the record with the purchase order, the batch number and the product the delivery holds; only that product's checks follow. A delivery is recorded once: check that the same purchase order, product and batch has not been recorded before. Keep the shipment records in the spreadsheet for now; each delivery should get its own HWDB entry, in the same database as the boards.
+
+\begin{datarec}{Shipment record (once per delivery)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{purchase\_order} & Purchase order number & text & Sheet\\
+\texttt{batch\_number} & Production batch number, if the vendor gives one & text & Sheet\\
+\texttt{product\_type} & What the delivery holds & Front panels / Bare PCBs / Assembled PCBs & Sheet\\
+\texttt{tester\_name} & Who did the reception checks & text & Sheet\\
+\texttt{test\_date} & Date of the reception checks & YYYY-MM-DD & Sheet\\
+\texttt{count\_ordered} & Quantity on the purchase order & count & Sheet\\
+\texttt{count\_received} & Quantity received & count & Sheet\\
+\texttt{count\_vs\_po} & Received matches the purchase order & PASS if equal & Sheet\\
+\texttt{tester\_notes} & Anything unusual about the delivery & text & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Visual Inspection of Front Panels}
+\label{section:visual_inspection}
+
+An example front panel is shown in Figure~\ref{front_panel}. The orders of front panels should be examined as follows:
+
+    \begin{enumerate}
+        \item \textbf{Identification and Counting} – Verify that the correct number of panels has been received as per the purchase order. Record the quantity ordered and the quantity received.
+        \item \textbf{Photo} – Photograph one panel from the delivery, outside face up, the same way round every time. Check there is no glare on the printing and the openings are sharp.
+        \item \textbf{Visual Inspection} – A sample (10\%) of panels should be examined under the microscope for cleanliness and any signs of physical damage, scratches, or any other defects that could impact functionality. Verify that all required components (e.g., thumb screws) are included.
+        \item \textbf{Mechanical fit check} – A sample (10\%) of panels should be used to verify overall dimensions, as well as the positions and sizes of mounting holes and connector openings, against the official drawings.
+    \end{enumerate}
+
+The front panels are not serialized, but each delivery should be recorded in the DUNE HWDB as a shipment record (in the spreadsheet for now). Any non-conforming panels shall be segregated into a separate box labeled "Rejected front panels" and reported to a UPenn electronics engineer. The non-conformance issues will be reported to the vendor.
+
+    \begin{figure}[h!]
+        \centering             
+        \includegraphics[scale=0.8]{images/front_panel.png}
+            \caption{Example PTC front panel}
+        \label{front_panel}
+    \end{figure}
+
+\begin{datarec}{Front panels}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{front\_panel\_photo} & Photo of one panel from the delivery (file name) & image & Sheet\\
+\texttt{fp\_microscope\_sample} & 10\% sample: clean, undamaged, thumb screws included & PASS/FAIL + defects & Sheet\\
+\texttt{fp\_mechanical\_fit\_sample} & 10\% sample: dimensions, holes and openings match the drawings & PASS/FAIL & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Visual Inspection of Bare PCBs}
+\label{section:visual_inspection2}
+
+An example bare PCB is shown in Figure~\ref{bare_pcb}. The PCBs will arrive from the vendor packaged in ESD safe bags. Do not open the bags for the production PCBs. Sample boards will arrive separately packaged. These samples boards should be removed from their plastic bags to be examined.
+
+    \begin{enumerate}
+        \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order. Record the quantity ordered and the quantity received.
+        \item \textbf{Photos} – Photograph a bare PCB from the delivery, front and back. Wear the ESD strap and handle it by the edges; lay it the same way round every time and turn it over top to bottom for the back.
+        \item \textbf{Reviewing quality certificates}
+            \begin{enumerate}
+                \item Examine the Quality Certificate and QC test reports provided by the vendor and fill the designated form on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc}. Document any issues in the “Notes” section in the form. If any problems are identified, notify the QC representative.
+                \item Download the completed form from GoogleDoc as Spreadsheet in Microsoft Excel and PDF formats and upload both files to DUNE HWDB.
+                \item Make a copy of QC certificates and test reports (PDF, Excel or a scan) and upload them to DUNE HWDB. Keep the files before recording the review result, and record their file names.
+            \end{enumerate}
+        \item \textbf{Visual Inspection of Sample PCBs}
+            \begin{enumerate}
+                \item Inspect the Sample Boards under the microscope according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reproduced here for clarity:
+                \begin{enumerate}
+                        \item Overall PCB appearance and cleanliness 
+                        \item Surface quality: existence of pit, scratch or pin holes on printing traces or pad
+                        \item Inspect PCB edges for possible defects
+                        \item Inspect both sides of PCB
+                        \item Check for any other noticeable defects, damages, irregularities, etc.
+                    \end{enumerate}
+                \item Download the completed form from GoogleDoc as Spreadsheet in Microsoft Excel and PDF formats and upload both files to DUNE HWDB.
+                \item Attach a sticker to the Sample Board with the following information: 
+                    \begin{enumerate}
+                        \item PCB serial number 
+                        \item PCB production batch number
+                        \item Inspection date
+                        \item Initials and last name of the person who performed the inspection
+                    \end{enumerate}
+            \end{enumerate}            
+    \end{enumerate}
+
+The PTCs are not tracked by serial number until the assembly process is complete. Any non-conforming sample bare PCBs at this stage shall be segregated into a separate box labeled "Rejected bare PCBs" and reported to a UPenn electronics engineer. The non-conformance issues will be reported to the vendor.
+
+    \begin{figure}[h!]
+        \centering             
+        \includegraphics[scale=0.8]{images/bare_pcb.png}
+            \caption{Example bare PCB}
+        \label{bare_pcb}
+    \end{figure}
+
+\begin{datarec}{Bare PCBs}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{bare\_pcb\_photo\_front} & Front photo of a bare PCB from the delivery (file name) & image & Sheet\\
+\texttt{bare\_pcb\_photo\_back} & Back photo of the same PCB (file name) & image & Sheet\\
+\texttt{bare\_pcbs\_certificate\_file} & Vendor certificate and test reports (file names) & PDF / Excel / image & Sheet\\
+\texttt{bare\_pcb\_certificate\_review} & Certificate and test reports reviewed, no problems & PASS/FAIL & Sheet\\
+\texttt{bare\_sample\_checklist} & Sample board checklist, items (a)--(e), one result each & PASS/FAIL each & Sheet\\
+\texttt{bare\_sample\_sticker} & Sample board sticker: PCB serial, batch, date, inspector & text & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Visual Inspection of Assembled PCBs}
+\label{section:visual_inspection3}
+
+An example of an assembled PCB is shown in Figure~\ref{assembled_pcb}. The PCBs will arrive from the vendor packaged in ESD safe bags. At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination. Counting and the certificate review are done once per delivery and go in the shipment record. The photos, the orientation check, the microscope inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).
+
+    \begin{enumerate}
+        \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order. Record the quantity ordered and the quantity received (shipment record).
+        \item \textbf{Reviewing quality certificates}
+            \begin{enumerate}
+                \item Examine the Quality Certificate and QC test reports provided by the vendor and fill the designated form on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc}. Document any issues in the “Notes” section in the form. If any problems are identified, notify the QC representative.
+                \item Download the completed form from GoogleDoc as Spreadsheet in Microsoft Excel and PDF formats and upload both files to DUNE HWDB.
+                \item Make a copy of QC certificates and test reports (PDF, Excel or a scan) and upload them to DUNE HWDB. Keep the files before recording the review result, and record their file names.
+            \end{enumerate}
+        \item \textbf{Visual Inspection of Sample PCBs}
+            \begin{enumerate}
+                \item Take a high resolution photograph of the front and back of each board, and upload to the DUNE HWDB. Take the photos off the test stand, before the SoM and the heatsinks are fitted, so that no part is hidden:
+                \begin{enumerate}
+                    \item Lay the board on the ESD mat under the fixed camera, front side up (heatsink side, DC-DC converters), with the D-sub connector and the SFP cages at the top. Line it up with the photo of the reference board so that every photo is framed the same way.
+                    \item Check that there is no glare on the chips and that the serial label is readable, then take the front photo.
+                    \item Turn the board over top to bottom (the D-sub and SFP cages end up at the bottom) without moving the camera or the lights, and take the back photo.
+                    \item Name each file with the serial number, the side and the date, and record the file names.
+                \end{enumerate}
+                \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part. For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The orientation check helps the microscope inspection below; it does not replace it.
+                \item Inspect each assembled PCB under the microscope according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reporduced here for clarity:
+                  \begin{enumerate}
+                        \item Missing solder joints, particularly on through-hole components that also have surface-mount (SMD) pins
+                        \item Excess solder paste or bridging between adjacent pins
+                        \item Unintended components left on the board (e.g., from pick-and-place errors)
+                        \item Residues or contamination due to insufficient cleaning during assembly
+                        \item Missing components (DDR memory, jumpers, etc.)
+                        \item Incorrect orientation of ICs and polarized components (check pin 1 marker on ICs, [+] marker on tantalum and polymer capacitors, and the band or cathode mark on diodes and LEDs)
+                    \end{enumerate}
+                \item Document any observed issues and include a written description of the defect as well as a closeup photograph of the defect.
+                \item Tag any non-conforming boards as "Visual Inspection Failed" and segregate them into a box labeled "Rejected Assembled PCBs".
+                \item All boards, whether pass or fail, will have their serial codes scanned into the DUNE HWDB, and the result of the pass or fail will be noted. The serial is scanned from the board's serial label at the start of the board run (Section~\ref{section:dut_setup}).
+                \item Download the completed form from GoogleDoc as Spreadsheet in Microsoft Excel and PDF formats and upload both files to DUNE HWDB.
+            \end{enumerate}            
+    \end{enumerate}
+
+Any assembled PCBs rejected from the visual inspection process and placed in the box labeled "Rejected Assembled PCBs" shall be reported to a UPenn electronics engineer. The non-conformance issues will be reported to the vendor.
+
+\begin{datarec}{Assembled PCBs, per delivery}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{assembled\_pcbs\_certificate\_file} & Vendor certificate and test reports (file names) & PDF / Excel / image & Sheet\\
+\texttt{assembled\_pcb\_certificate\_review} & Certificate and test reports reviewed, no problems & PASS/FAIL & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\begin{datarec}{Assembled PCBs, per board (start of the board run)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{photo\_front} & Front photo (file name: serial, side, date) & image & Sheet\\
+\texttt{orientation\_front} & Polarised parts on the front the right way round & PASS/FAIL & Sheet\\
+\texttt{photo\_back} & Back photo (file name) & image & Sheet\\
+\texttt{orientation\_back} & Polarised parts on the back the right way round & PASS/FAIL & Sheet\\
+\texttt{not\_correct} & For each part that is wrong: reference designator, kind of part, what is wrong (reversed, missing, wrong part, ...) & list & Sheet\\
+\texttt{visual\_checklist} & Microscope checklist items (a)--(f), one result each & PASS/FAIL each & Sheet\\
+\texttt{defects} & Each defect: written description and close-up photo (file name) & text + image & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+    \begin{figure}[h!]
+        \centering             
+        \includegraphics[scale=0.75]{images/assembled_pcb.png}
+            \caption{Example assembled PCB}
+        \label{assembled_pcb}
+    \end{figure}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsection{QC Test Stand Preparation}
+\label{section:qc_prep}
+
+\subsubsection{\texttt{dune-daq} Setup}
+\label{section:dune_daq}
+
+    The software needed for \texttt{dune-daq} is \href{https://dune-daq-sw.readthedocs.io/en/latest/}{here}. Refer to the installation guide \href{https://dune-daq-sw.readthedocs.io/en/latest/packages/daq-buildtools/}{here}.
+
+    \begin{enumerate}
+        \item Run the following sequence of commands. \textbf{Note:} The \# symbol indicates an inline comment and is not part of the command sequence.
+\begin{verbatim}
+# the commands below need to be done every time the machine is rebooted
+bash # invoke bash to install
+cd [your setup directory]
+source /cvmfs/dunedaq.opensciencegrid.org/setup_dunedaq.sh
+setup_dbt dunedaq-v3.1.1
+
+# the commands below only need to be done once
+dbt-create -c -n N22-11-08 dune-daq-timing-dcsk # explicitly setup known 
+                                                  working version
+cd dune-daq-timing-dcsk/sourcecode
+git clone https://github.com/DUNE-DAQ/timing.git
+cd timing
+git checkout tags/"nocdr_integration/b0"
+cd ../../
+
+# The commands below need to be done every time the machine is rebooted
+source dbt-env.sh
+dbt-workarea-env
+dbt-build
+\end{verbatim}
+        \item Create the following file named \texttt{local.xml} inside the \texttt{dune-daq-timing-dcsk} folder. \textbf{Note:} This only needs to be done once.
+\begin{verbatim}
+<?xml version="1.0" encoding="UTF-8"?>
+<connections>
+    <connection id="MST_FMC" uri="ipbusudp-2.0://192.168.200.16:50001" 
+        address_table=
+        "file://sourcecode/timing/config/etc/addrtab/v7xx/master_fmc/top.xml" />
+    <connection id="EPT_0" uri="ipbusudp-2.0://192.168.200.16:50001" 
+        address_table=
+        "file://sourcecode/timing/config/etc/addrtab/v7xx/endpoint_fmc/top.xml" />
+</connections>
+\end{verbatim}
+    \end{enumerate}
+
+\subsubsection{Timing Master Setup}
+\label{section:timing_card}
+
+    \textbf{Note:} The following steps only need to be done once per powerup.
+
+    \begin{enumerate}
+        \item Download the file \texttt{ouroboros\_pc053d\_nocdr-integration-b0\_sha-01d4e48e\_runner-\\slu9p8x4-project-19909-concurrent-1\_220727\_1123.tgz} from \href{https://pdts-fw.web.cern.ch/pdts-fw/index.php?p=tags%2Fnocdr_integration%2Fb0%2Fpipeline4286375&view=ouroboros_pc053d_nocdr-integration-b0_sha-01d4e48e_runner-slu9p8x4-project-19909-concurrent-1_220727_1123.tgz}{here}. Unzip the file completely (it will create a folder). The file in this folder with extension \texttt{.bit} is the file that will be used to program the timing board.
+        \item Ensure the timing board is powered on (its power brick should be plugged in) and that it's connected to the Xilinx JTAG cable.
+        \item Open Vivado on the Linux machine, and select Hardware Manager. The JTAG cable should be visible in the panel that appears. 
+        \item Right click on the JTAG cable and select "Auto Connect". A Xilinx part number will appear -- this is the timing board's FPGA.
+        \item Select "Program" and select the file downloaded in the previous step. Program the device.
+        \item Connect to the serial UART with \texttt{minicom -D /dev/ttyUSB[x]} where x is probably 0 if there are no other devices connected -- you can use 
+        \texttt{sudo dmesg} to see what the last connected device was. The settings should be: 19,200 baud, 8 bits, no parity bits, 1 stop bit, no hardware flow control. Use the key combo: Ctrl+A, then Z, and O to configure the setttings in \texttt{minicom}. Ctrl+A and X exits.
+        \item \texttt{help} shows a list of commands. Confirm the serial port returns output.
+        \item \texttt{write} and then Enter
+        \item followed by \texttt{0xc0a8c810} and Enter at the next prompt will set the IP address as 192.168.200.16.
+        \item \texttt{ping} the board to confirm the setting took effect.
+        \item The serial port can be disconnected at this point.
+        \item Now at the Linux command prompt used above to setup \texttt{dune-daq}, issue the following sequence of commands. This will set up the timing board to send out a valid timing stream on its SFP.
+\begin{verbatim}
+dtsbutler -c local.xml io MST_FMC reset
+dtsbutler -c local.xml mst MST_FMC synctime
+dtsbutler -c local.xml io EPT_0 reset
+dtsbutler -c local.xml mst MST_FMC control-timestamp-broadcast
+\end{verbatim}
+    \end{enumerate}
+
+\subsubsection{Preparing a DUT for Testing}
+\label{section:dut_setup}
+
+\textbf{Serial labels.} Before a batch of new boards is tested, print a serial label for each board (a 2D code with the serial printed beside it) and stick one on each board. Use the next serials that are not yet in the HWDB and have not been printed before, and keep a log of the serials printed. \textcolor{red}{(Open: the serial format, e.g.\ PTC001, is not yet formally confirmed.)}
+
+\textbf{Start of the board run.} Record the tester's name and scan the board's serial label first, so that every later value is filed under it. Then look the serial up in the HWDB and the spreadsheet:
+\begin{itemize}
+    \item \textbf{New board}: run number 1, run type \emph{First test}.
+    \item \textbf{Tested before, no repair since}: a retest. The run number is one more than the last run; record which run it repeats and why it is being retested (for example a loose cable on the QC board, a wrong jumper, the scope set up wrong).
+    \item \textbf{Repaired since the last run}: record the repair first (Section~\ref{section:repairs}), then retest with run type \emph{Retest after repair} and the repair number.
+    \item If the serial has more than one HWDB entry, stop and tell a UPenn electronics engineer; do not add to either entry.
+\end{itemize}
+Before the first run of a shift, check that the HWDB can be reached and that the token is valid (Section~\ref{section:automated_test}); if it cannot, the run can go ahead with the results kept for upload later. Then take the front and back photos with the orientation checks (4.1.3).
+
+
+    \begin{enumerate}
+        \item Referring to Figure~\ref{qc_test_stand}, make sure all cables are plugged in while power is off. Observe that the strain relief is securing the cables drooping from the lab hutch where power supplies are located. 
+    
+        \item Next, slide the first PTC DUT to the QC board as per Figure~\ref{qc_test_stand_close}, inserting into the black guardrails, and ensuring that you press the DUT firmly and with even pressure so that the Samtec connectors mate flush with the QC board.
+        \item Next, power on the QC board:
+            \begin{enumerate}
+                \item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board.
+                \item Power on the QC board by turning on the 24V lab supply. Initial current consumption should be about 400mA. Once the amber LED is blinking, record the voltage and current shown on the supply's display. \textcolor{red}{Proposed limits 23.5--24.5\,V and 350--450\,mA, to be confirmed.} After a few seconds, the amber LED on the Enclustra board will start blinking at a few Hz and remain blinking. If the amber LED is solid on, or fails to come on, contact a UPenn electronics engineer for assistance.
+                \item Establish an Ethernet connection with the QC board. It should come up as 192.168.200.10 on the network. \textcolor{red}{(Open: Section~\ref{section:automated_test} uses 192.168.20.101 for the QC board and 192.168.20.100 for the PTC; one set of addresses should be chosen.)} Record whether the QC board answers. You can ssh into the QC board as user root. \textbf{Note:} if the Ethernet connection fails to link, the serial UART can be used to diagnose. It will come up as /dev/ttyUSB[x], where x is typically 0 or 1 (since there are two serial interfaces in the system -- PTC and QC board). The settings should be: 115,200 baud, 8 bits, no parity bits, 1 stop bit, no hardware flow control. Consult a UPenn electronics engineer for assistance if the link fails.
+                \item Turn on the 12V to the QC board heatsink fans (this is CH2 on the lab supply).
+            \end{enumerate}
+        \item Next, prepare the bootable SD card for the DUT (these steps are listed on the github page for the PTC firmware, but are repeated here for clarity):
+            \begin{enumerate}
+                \item There will be a standard reference image for the firmware. The image consists of 4 files, explained below.
+                \item Ensure that the networking-stack package is enabled for later ethernet testing
+                \item Format the SD card by using \texttt{sudo gparted} to create two partitions on an SDHC micro-SD card: a 256MB FAT32 partition named BOOT, and the remainder of the disk should be an EXT4 partition called ROOT.
+                \item Copy the following files to the BOOT partition: BOOT.bin, image.ub, boot.scr. These files load the FPGA image, and start the initial Linux boos.
+                \item Copy the file rootfs.tar.gz to the ROOT partition. Then \texttt{gunzip} and \texttt{tar -xvf} the file to uncompress the entire contents. This is the root filesystem.
+            \end{enumerate}
+        \item Next, insert the SD card prepared in the previous step into the PTC's SD card slot. Ensure the SD card clicks firmly into place with little force. Use tweezers if necessary. If the SD card is not engaging, it may be inserted upside down. Do not force the card.
+        \item Next, install the jumpers and prep the board:
+            \begin{enumerate}
+                \item As per Figure~\ref{assembled_pcb}, install the following 3 blue 2-position jumpers:
+                \item Timing jumper JT11: position 2--3
+                \item 3.3V enable jumper JT9: position 2--3
+                \item 2.5V enable jumper JT10: position 2--3
+                \item All other 2 or 3 position headers are left with no installed jumpers
+                \item Remove the amber colored film from the DIP switches labeled SWT1 and SWT2. SWT1 will be used the enable DC-DC converters for these initial tests only, before the SoM is installed. SWT2 is used to set the crate addresses.
+            \end{enumerate}
+        \item The DUT serial number was scanned at the start of the board run (above). Check that the label on the board on the stand matches it.  \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with serial number noted in HWDB}}.
+    \end{enumerate}
+
+Each numbered step above is one row of the test stand checklist, recorded PASS or FAIL.
+
+\begin{datarec}{Board run header (one row per test run of a board)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{serial\_number} & PTC serial, scanned from the board's serial label & PTC\#\#\# & HWDB\\
+\texttt{tester\_name} & Tester & text & HWDB\\
+\texttt{test\_location} & Where the test was done & text & HWDB\\
+\texttt{test\_date / test\_time} & When the run started & date, time & HWDB\\
+\texttt{run\_number} & 1 for the first test of this serial, +1 for every later run & integer & Sheet\\
+\texttt{run\_type} & First test / Retest / Retest after repair & choice & Sheet\\
+\texttt{follows\_run} & For a retest: the run it repeats & integer & Sheet\\
+\texttt{after\_repair} & For a retest after repair: the repair number (Section~\ref{section:repairs}) & integer & Sheet\\
+\texttt{retest\_reason} & For a retest without a repair: why (loose cable, wrong jumper, ...) & text & Sheet\\
+\texttt{som\_serial} & Enclustra SoM serial (Section~\ref{section:som_tests}) & 10 digits & Sheet\\
+\texttt{som\_moved\_from} & Serial of the board this SoM was recorded on before, if any & PTC\#\#\# & Sheet\\
+\texttt{eeprom\_serial} & Unique ID read from the PTC EEPROM (Section~\ref{section:addr_tests}) & 12 hex digits & HWDB\\
+\texttt{eeprom\_also\_on} & Other serials with the same EEPROM ID, if any & list & Sheet\\
+\texttt{ambient\_temperature} & Room temperature (Section~\ref{section:som_tests}) & \textdegree C & Sheet\\
+\texttt{tester\_notes} & Notes on the run & text & HWDB\\
+\texttt{overall\_result} & PASS only if every row of the run passed & PASS/FAIL & HWDB\\
+\end{tabularx}
+\end{datarec}
+
+\begin{datarec}{Test stand checklist}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{prep\_cables\_connected} & Cables plugged in with power off, strain relief holding them & PASS/FAIL & Sheet\\
+\texttt{prep\_ptc\_seated} & PTC seated in the guardrails, Samtec connectors flush & PASS/FAIL & Sheet\\
+\texttt{prep\_qc\_board\_power} & QC board 24\,V supply: voltage and current from the supply display; amber LED blinking & V and mA; \textcolor{red}{23.5--24.5\,V, 350--450\,mA} & Sheet\\
+\texttt{prep\_qc\_board\_network} & QC board answers on the network (ssh) & PASS/FAIL & Sheet\\
+\texttt{prep\_fans\_on} & 12\,V fan supply on & PASS/FAIL & Sheet\\
+\texttt{prep\_sd\_card} & SD card clicked into the PTC & PASS/FAIL & Sheet\\
+\texttt{prep\_jumpers} & JT9, JT10, JT11 at 2--3, no other jumpers & PASS/FAIL & Sheet\\
+\texttt{prep\_dip\_film\_removed} & Film removed from SWT1 and SWT2 & PASS/FAIL & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsection{Manual QC Tests}
+\label{section:manual_tests}
+
+    \begin{enumerate}
+        \item \textbf{Power up}
+            \begin{enumerate}
+                \item Turn on the 48V power supply. The PTC without SoM installed should consume less than 100mA. \textcolor{blue}{\textbf{Acceptance criteria: $\leq 100mA$}}.
+                \item Temporarily remove the clear plastic plate on the QC test stand so that probe points can be reached.
+                \item Voltage check: measure with the DVM at the test point on the PTC labeled VP12\_LOCAL and ensure it is 12V. \textcolor{blue}{\textbf{Acceptance criteria: 12.00--12.35V}}.
+                \item Ensure that the front panel LED labeled 12V\_LOCAL is on. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+        
+    \end{enumerate}
+
+\begin{datarec}{Power up without the SoM}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{bare\_power} & 48\,V supply current, no SoM & mA, $\leq 100$ & Sheet\\
+\texttt{vp12\_local} & VP12\_LOCAL test point on the DVM & V, 12.00--12.35 & Sheet\\
+\texttt{local\_led\_12v} & 12V\_LOCAL front panel LED on & Yes/No & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{DC-DC Converter Checks}
+\label{section:dcdc_check}
+
+    \begin{enumerate}
+        \item \textbf{Voltage Check} 
+            \begin{enumerate}
+                \item\textcolor{red}{Ensure the Enclustra SoM is NOT installed on PTC board at this point.}
+                \item Using tweezers or a small flat head screwdriver, set SWT1 in the first position (that is: 8b 0000 0001).
+                \item On the QC board, measure with the DVM at the test point labeled RIPPLE\_0 and ensure it is 12V. \textcolor{blue}{\textbf{Acceptance criteria: 12.00--12.35V}}.
+            \end{enumerate}
+        \item \textbf{Switching Frequency} With the oscilloscope attached to the probe point, set to AC coupling, 20mV scale, and 2us timescale, observe the period of noise as shown in Figure~\ref{dcdc_switching}. \textbf{Note:} Do not rely on the oscilloscope frequency measurement function, as it is likely to be confused by the low resolution of the pulses. \textcolor{blue}{\textbf{Acceptance criteria: period 1.0--1.1$\mu$s (frequency 917kHz -- 1MHz)}}.
+            \begin{figure}[h!]
+                \centering             
+                \includegraphics[scale=0.75]{images/dcdc_switching.png}
+                    \caption{DC-DC converter switching waveform}
+                \label{dcdc_switching}
+            \end{figure}
+        \item \textbf{Front Panel LEDs} Observe that the LED labeled WIB\_0 is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+        \item \textbf{Repeat} with each of the other 5 DC-DC converters. So, for instance, the second converter will be set to 8b 0000 0010 on SWT1, and RIPPLE\_1 will be measured, and the front panel LED labeled WIB\_1 will be observed. Acceptance criteria are the same in all cases. Record all 18 values: the voltage, the switching period and the LED for each converter.
+        \item \textbf{IMPORTANT:} All DIP switches must be left in the OFF position before moving on to the SoM tests.
+        \item Power off PTC, disconnect all cables.
+        \item Remove PTC from the QC board test stand by inserting Allen wrenches into the holes on the support structure on each side, and using the wrenches as levers to lift PTC up and away from the QC test stand. 
+        \item Re-install the clear plastic plate on the QC test stand for the remaining tests.
+    \end{enumerate} 
+
+\begin{datarec}{DC-DC converter checks (n = 0--5, 18 values)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{ripple\textit{n}} & RIPPLE\_n voltage on the DVM, SWT1 position n+1 only & V, 12.00--12.35 & Sheet\\
+\texttt{ripple\textit{n}\_switch\_period} & RIPPLE\_n switching period on the scope & $\mu$s, 1.0--1.1 & Sheet\\
+\texttt{wib\textit{n}\_led} & WIB\_n front panel LED on & Yes/No & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{SoM Tests}
+\label{section:som_tests}
+
+    \begin{enumerate}
+        \item \textbf{Install Test} 
+            \begin{enumerate}
+                \item Scan the Data Matrix code on the Enclustra module label (v1.4 says QR code). It holds only the 10-digit SoM serial printed beside it, e.g.\ 2503804780; if the scan does not give 10 digits, scan again (a PTC serial label scanned by mistake is the usual cause). Record it as the run's SoM serial. A SoM should only ever be on one PTC: if the serial is already recorded on another board, check whether it was moved on purpose; if so, record the board it came from, otherwise scan again. 
+                \item Ensure that the Enclustra SoM can be inserted into connector with no excessive force. Do not force the connectors to mate to avoid bending connector pins or damaging the SoM. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with the serial number noted in HWDB}}.
+                \item \textbf{IMPORTANT: observe the polarity of the Enclustra SoM when inserting! There are two sets of unequally spaced holes on each side of the SoM that must line up with the corresponding holes in the PTC.} 
+                \item After the SoM is installed, re-insert the DUT into the QC test stand.
+            \end{enumerate}
+        \item \textbf{Boot Test}
+            \begin{enumerate}
+                \item Turn on the 48V power supply. Initially, PTC will consume about 100-200mA; record the current a few seconds after power on \textcolor{red}{(no limit set yet)}. After a few seconds, the amber LED on the Enclustra board will start blinking at a few Hz and remain blinking; record whether it does. If the amber LED is solid on, or fails to come on, contact a UPenn electronics engineer for assistance.
+                \item Ensure that the front panel LED labeled 12V\_LOCAL is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Ensure front panel PG LED is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Ensure front panel FPGA DONE LED is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Ensure the serial port can be connected to. It will come up as /dev/ttyUSB[x], where x is typically 0 or 1 (since there are two serial interfaces in the system -- PTC and QC board). The settings should be: 115,200 baud, 8 bits, no parity bits, 1 stop bit, no hardware flow control. The login name is root. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+        \item \textbf{Repeat Boot} Issue the command \texttt{init 0} at the DUT serial port and wait for the prompt to return a message that it has stopped all services. Turn power off for 60 seconds, and then back on again. Repeat the bootup procedure 5 times and record the number of good boots. \textcolor{blue}{\textbf{Acceptance criteria: 5 of 5}}.
+        \item \textbf{Room temperature} Record the room (ambient) temperature from the bench thermometer. It is the reference for the temperature sensor check in Section~\ref{section:i2c_tests}.
+    \end{enumerate}    
+    \begin{datarec}{SoM and boot}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{som\_serial} & SoM serial from its Data Matrix label & 10 digits & Sheet\\
+\texttt{som\_insertion} & SoM inserted without excess force, keying correct & Yes/No & Sheet\\
+\texttt{boot\_current} & 48\,V supply current a few seconds after power on & mA, about 100--200 \textcolor{red}{(no limit yet)} & Sheet\\
+\texttt{amber\_led\_blinking} & Amber LED on the SoM blinking & Yes/No & Sheet\\
+\texttt{12v\_local\_led\_boot} & 12V\_LOCAL LED on & Yes/No & Sheet\\
+\texttt{pg\_led\_boot} & PG LED on & Yes/No & Sheet\\
+\texttt{fpga\_done\_led\_boot} & FPGA DONE LED on & Yes/No & Sheet\\
+\texttt{serial\_connection} & Root login on the PTC serial port & Yes/No & Sheet\\
+\texttt{repeat\_boots} & Good boots out of 5 & count, 5 & Sheet\\
+\texttt{ambient\_temperature} & Room temperature & \textdegree C & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsection{Semi-automated QC Tests}
+\label{section:auto_tests}
+
+\subsubsection{DC-DC Converter Load Test}
+\label{section:load_tests}
+    \begin{enumerate}
+        \item \textbf{Setup} Boot up the DUT again while it is plugged into the powered-on QC board. Now commands will be issued on the DUT and QC board to exercise different loads.
+        \item \textbf{Turn on PTC} While ssh'd into the DUT, type \texttt{python3 power\_on\_wib.py 0 on} for the first DC-DC converter.
+        \item \textbf{Enable PWM driver} While ssh'd into the QC board, type \texttt{poke 0x8002004c 0x316} followed by the value \texttt{0x216}. This sets the PWM driver to 2MHz and 25\% duty cycle. It can be tested by measuring the PWM probe point. 
+        \item \textbf{Measure current draw} The DUT should be drawing approximately 1.5A. Confirm on the 48V power supply that the current consumption has increased by 500mA (Note that the current consumption of 2A at 12V is equivalent to 500mA at 48V. There is some inefficiency in the converter -- the load side current will be measured more accurately with I2C sensors in the next section.) Record the load current. \textcolor{blue}{\textbf{Acceptance criteria: $1.5A\pm100mA$}}.
+        \item \textbf{Repeat with other load values} The values of \texttt{0x226, 0x236, 0x23e} will test 50\%, 75\%, and approximately 100\% load on the converter. Do not leave tests over 50\% running for more than a few minutes. Confirm the corresponding current draws are 3A, 4.5A, and 6A, and record each. \textcolor{blue}{\textbf{Acceptance criteria: $3A\pm100mA$, $4.5A\pm100mA$, $6A\pm100mA$}}.
+        \item \textbf{Measure voltage ripple} At the highest load, measure the test point RIPPLE\_0 with the scope set on 200mV scale, 200ns period, and AC coupling, and record the AC ripple with an RMS measurement. Measure promptly, as loads over 50\% should not run for more than a few minutes. \textcolor{blue}{\textbf{Acceptance criteria: $\leq 200mV$ RMS}}. An example is shown in Figure~\ref{dcdc_ripple}.
+            \begin{figure}[h!]
+                \centering             
+                \includegraphics[scale=0.75]{images/dcdc_ripple.png}
+                    \caption{Example of ripple measurement (CH2, blue)}
+                \label{dcdc_ripple}
+            \end{figure}
+        \item \textbf{Repeat with other converters} The addresses of \texttt{0x80020048, 0x80020044, 0x80020040, 0x8002003c, 0x80020038} correspond to converters 1 through 5 (the registers run backwards: converter $n$ is at \texttt{0x8002004c} $- 4n$). Repeat the test for all converters, one at a time, turning each converter's load back down before moving on to the next. Acceptance criteria are same as above. \textcolor{red}{To confirm: which QC board sensor mux (0x70--0x75) belongs to which converter and whether it is reversed like these registers, and the value that turns a load off (0x0 assumed).}
+    \end{enumerate}
+
+\begin{datarec}{DC-DC load test (n = 0--5, 30 values)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{load\textit{n}\_25pct} & Load current at 25\% (0x216) & A, 1.4--1.6 & Sheet\\
+\texttt{load\textit{n}\_50pct} & Load current at 50\% (0x226) & A, 2.9--3.1 & Sheet\\
+\texttt{load\textit{n}\_75pct} & Load current at 75\% (0x236) & A, 4.4--4.6 & Sheet\\
+\texttt{load\textit{n}\_100pct} & Load current at about 100\% (0x23e) & A, 5.9--6.1 & Sheet\\
+\texttt{ripple\textit{n}\_full\_load} & AC ripple at full load, RMS on the scope & mV RMS, $\leq 200$ & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsection{Automated Test Setup}
+\label{section:automated_test}
+
+    \begin{enumerate}
+        \item Ensure the Linux PC is connected to the DUT via USB, and is listed as /dev/ttyUSB0. Confirm physical ethernet link. 
+        \item Open 2 terminals on the Linux test machine and cd into \textbf{PTC-Firmware/board\_qc directory} in each
+        \item In one terminal, run: 
+            \begin{enumerate}
+                \item \texttt{python3 -m venv .env}
+                \item \texttt{source .env/bin/activate}
+                \item \texttt{pip install -r ptctestclient/requirements.txt -r ptctestsuite/requirements.txt}
+            \end{enumerate}
+        \item In the test suite terminal, run: 
+            \begin{enumerate}
+                \item \texttt{source .env/bin/activate}
+                \item \texttt{python -m ptctestsuite}
+            \end{enumerate}  
+        \item \textbf{Confirm network parameters} in ptctestsuite/config/parameters.py match the bench: PTC at 192.168.20.100, WebSocket port 8765
+        \item \textbf{Authenticate to the HWDB.} On launch, the suite runs htgettoken against htvaultprod.fnal.gov. Follow the printed instructions to log in with your Fermilab Services account. 
+        \item Note: \textbf{Board network bring-up.} The suite opens the serial port (/dev/ttyUSB0), logs into the PTC, and assigns eth1 its IP. Note: if it reports a failure on the default port, enter an alternate (e.g. /dev/ttyUSB1) when prompted, but confirm it’s PTC serial. If it fails again it logs PTC Network Configuration Failed! and aborts the session. 
+        \item \textbf{Client launch}. The suite SSHes into the DUT and starts ptctestclient, then waits up to 20 seconds for the client's Server Listening message. Note: if the client does not report ready in time, the session logs a critical error and the WebSocket connection will fail. \textcolor{blue}{\textbf{Acceptance criteria: [PASS/FAIL]}}.
+        \item \textbf{Automated tests run.} The suite connects to ws://192.168.20.100:8765, printing Running <test\_names> with parameters. Each result is recorded as \textcolor{blue} {\textbf {PASS / FAIL / ERROR}} against the serial number.
+            \begin{enumerate}
+                \item Automated test suite includes: IV sensors on PTC, IV sensors on QC board, temperature sensing, EEPROM,  memory 
+            \end{enumerate}
+        \item Manual tests. The suite prompts the tester with a (y/n) question and, where the test accepts a reading, a value prompt. Enter observed result and measurement. \textcolor{blue} {\textbf {PASS/FAIL per test}}
+            \begin{enumerate}
+                \item Manual tests include the test stand checklist (4.2.3), the readings without the SoM (4.3.1), the SoM and boot checks (4.3.2), the room temperature, the load currents and ripple (4.4.1), the OVER TEMP LED, the 8 crate address switches, MCU and EtherCAT, the timing LEDs and round trip, and the Ethernet LEDs, ping and throughput. Until the suite prompts for all of them, record them in the QC spreadsheet (Section~\ref{section:recording}). 
+            \end{enumerate}
+        \item \textbf{Notes.} Answer the notes prompt; if yes, a full-screen text box opens for shift comments
+        \item \textbf{Confirm upload} The suite writes the record to the HWDB in three POSTs: create the component entry (returns a part ID), post the test datasheet, then post the front and back photos taken at the start of the run (4.1.3). The overall result is PASS only if every row passed. Each board has one HWDB entry; each run is added to it with its tester, date and run number, so retests and repairs are kept under the same serial. Confirm the log reports each upload succeeded. If an upload fails, keep the record and the photos and upload them later; do not test the board again just to upload. \textcolor{blue} {\textbf {[PASS/FAIL]}}
+
+    \end{enumerate}
+
+\subsubsection{I2C Sensor Tests}
+\label{section:i2c_tests}
+
+    \begin{enumerate}
+        \item \textbf{Setup} The test script will simultaneously test all sensors in the list below, as well at the EtherCAT link in the QC tests below.
+            \begin{enumerate}
+                \item On the DUT, turn all DC-DC converters on with \texttt{python3 power\_on\_wib.py [x] on} where the command is repeated 6 times with [x] being 0--5.
+                \item Then, on the DUT, run \texttt{python3 ecat\_test\_1b.py [filename].txt} where filename is the logfile; choose any name (for example, the serial number of the DUT).
+                \item A sample output is shown in Figure~\ref{i2c_output}. The full set of values to be written into the HWDB is read on the DUT, checked against the acceptance criteria below and saved with each result: every sensor's voltage and current, and every temperature, not only PASS/FAIL.
+            \end{enumerate}
+            \begin{figure}[h!]
+                \centering             
+                \includegraphics[scale=1.25]{images/i2c_output.png}
+                    \caption{A sample selection of I2C output. Note: no load applied.}
+                \label{i2c_output}
+            \end{figure}
+        \item \textbf{Main DC-DC Converter Sensors}
+            \begin{enumerate}
+                \item Voltage. Each 12V output to WIB is read from the sensor. \textcolor{blue}{\textbf{Acceptance criteria: 12.00 -- 12.35V}}.
+                \item Current. Measured at 25\% load. The purpose of this test is to ensure the current measurement resistor is installed and the correct value, so a comprehensive tests at different loads does not need to be repeated. Record the load current. \textcolor{blue}{\textbf{Acceptance criteria: $1.5A\pm100mA$}}.
+            \end{enumerate}
+        \item \textbf{SoM Sensor}
+            \begin{enumerate}
+                \item Voltage. \textcolor{blue}{\textbf{Acceptance criteria: 12.00 -- 12.35V}}.
+                \item Current. \textcolor{blue}{\textbf{Acceptance criteria: $\leq2A$}}.
+            \end{enumerate}
+        \item \textbf{Auxiliary Sensors}
+            \begin{enumerate}
+                \item 2.5V Local Voltage. \textcolor{blue}{\textbf{Acceptance criteria: 2.4 -- 2.6V}}.
+                \item 2.5V Local Current. \textcolor{blue}{\textbf{Acceptance criteria: $\leq2A$}}.
+                \item 3.3V Local Voltage. \textcolor{blue}{\textbf{Acceptance criteria: 3.2 -- 3.4V}}.
+                \item 3.3V Local Current. \textcolor{blue}{\textbf{Acceptance criteria: $\leq2A$}}.
+            \end{enumerate}
+        \item \textbf{Temperature Sensors}. All 8 temperature sensors should read close to ambient temperature (the room temperature recorded in Section~\ref{section:som_tests}). \textcolor{red}{Only 4 sensor addresses are known (0x48--0x4B); the other 4 are still to be found.} Since there are variations in air flow, local board temperature based on how long a DC-DC converter was recently switched on or off, the acceptance criteria is not strict. The purpose of the test is to ensure that the temperature sensors are installed. \textcolor{blue}{\textbf{Acceptance criteria: Ambient temperature $\pm5C$}}.
+        \item \textbf{Sensor Extended Functionality}
+            \begin{enumerate}
+                \item ALARM. From the QC\_DEV branch of the github repository, run the \\ 
+                \verb|qc_firmware\scripts\test_scripts\qc_board_tests\alert_assert.py| script. This will go through each sensor, program a threshold such that the ALERT pin is asserted, and readback the ALERT register over I2C, and check that the FPGA flags it too in register \texttt{0x80020108} (the v1.4 script read \texttt{0x80020104}, which is the timing status register). Afterwards restore each sensor's defaults. \textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled).} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Front panel OVER TEMP LED. For any of the above ALARM line asserts, the OVER TEMP LED should illuminate in RED on the front panel; watch it while the ALARM test runs. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+    \end{enumerate}   
+
+\begin{datarec}{I2C sensor tests (each reading saved with its result)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{iv\_sensors} & PTC sensors 0x67--0x6c (WIB 0--5) at 25\% load: voltage and current each & 12.00--12.35\,V; 1.4--1.6\,A & HWDB\\
+\texttt{iv\_sensors} & PTC SoM sensor 0x6d: voltage and current & 12.00--12.35\,V; $\leq 2$\,A & HWDB\\
+\texttt{iv\_sensors} & PTC 2.5\,V (0x6e) and 3.3\,V (0x6f): voltage and current & 2.4--2.6 / 3.2--3.4\,V; $\leq 2$\,A & HWDB\\
+\texttt{qc\_iv\_sensors\_25pct} & QC board sensors, all converters at 25\% load: voltage and current each & 12.00--12.35\,V; 1.4--1.6\,A & HWDB\\
+\texttt{temperature} & Each PTC temperature sensor (0x48--0x4B ...) & \textdegree C, room $\pm 5$ & HWDB\\
+\texttt{memory} & Memory test (fillmem) & PASS/FAIL & HWDB\\
+\texttt{alert} & Each sensor's ALERT asserted and seen by the FPGA & PASS/FAIL & Sheet\\
+\texttt{over\_temp\_led} & OVER TEMP LED lit red during the alert test & Yes/No & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Addressing}
+\label{section:addr_tests}
+
+    \begin{enumerate}
+        \item \textbf{Crate Address DIP Switch}. 
+            \begin{enumerate}
+                \item Temporarily remove the clear plastic plate on the QC test stand.
+                \item For each of the 8 DIP switches, switch to ON position with tweezers or a small flathead screwdriver.
+                \item Ensure the corresponding crate address ID is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Re-install the clear plastic plate on the test stand.
+            \end{enumerate}
+        \item \textbf{EEPROM R/W Test}. From the QC\_DEV branch of the github repository, run the \\ 
+        \verb|qc_firmware\scripts\test_scripts\eeprom.py| script. This will read the globally unique serial ID from the EEPROM. Record it as the run's EEPROM ID. Each PTC has its own: if the same ID is already recorded on another serial, record that and tell a UPenn electronics engineer, as the serial label may be on the wrong board. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with serial number noted in HWDB}}.
+    \end{enumerate}
+
+\begin{datarec}{Addressing}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{crate\_addr\_\textit{n}} & SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7) & Yes/No & Sheet\\
+\texttt{eeprom} & EEPROM read; the ID goes in eeprom\_serial & PASS/FAIL & HWDB\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Microcontroller Tests}
+\label{section:mcu_tests}
+
+These steps are done from the Windows machine, so they are done last in the board run (Section~\ref{section:order}).
+
+    \begin{enumerate}
+        \item \textbf{Setup} The complete setup instructions are shown on the PTC github page README, and are repeated here for clarity:
+            \begin{enumerate}
+                \item The EtherCAT microcontroller project is based on the Infineon reference design. Ensure that the same version of tools are installed. Beckhoff TwinCAT3 is needed to initiate a connection to PTC. Infineon DAVE v4.1.4 or higher and the Beckhoff SSC tool v5.12 are used for creating the initial project, but is only needed for development.
+                \item The first time the link is set up, or if any configuration changes, copy the XMC\_ESC.xml file (the "ESI file") from \verb|ethercat/xmc4300_proj/xmc4300_proj/SSC/XMC_ESC.xml| to
+                \verb|C:\TwinCAT\3.1\Config\Io\EtherCAT| on the host PC.
+                \item Connect a 100Base-FX SFP to SFP1, with an LC-to-SC fiber connection. For bench testing, this can be connected to a optical-to-fiber converter (like the tp-link MC100CM). 
+                \item From the main branch in github, open up the TwinCAT project in the \texttt{ethercat/} directory.
+                \item Now program the microcontroller.
+            \end{enumerate}
+        \item \textbf{Program MCU}
+            \begin{enumerate}
+                \item Programming over JTAG cable. After connecting the Infineon XMC Link cable to J14, click on the "Debug" button (looks like a bug) in the DAVE project opened in the previous step. This will compile and load the project. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item In-situ programming using FPGA. After obtaining a shell, run the command \newline \verb|openocd -f ptc-flash.cfg -c "set FIRMWARE { /home/root/xmc4300_firm.elf }|.
+                \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+        \item \textbf{Test EtherCAT Link}
+        \begin{enumerate}
+            \item Double click on "Device 1 (EtherCAT)" and click on the "Adapter" panel. Ensure that the correct PTC Ethernet interface is selected.
+            \item Right click on Device 1, and click "Scan". A message saying "Configuration matched" should appear.
+            \item Now click on the "Online" tab. PTC should appear as a "Box" and be labeled "XMC\_ESC".
+            \item In the top menu bar, click on the "Toggle Free-Run State" icon (a red circular arrow).
+            \item Front panel LINK LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \item TwinCAT link test. Now the PTC can be changed to "Op" mode in the Online panel. There will be constant frame counters in this panel, and no lost frames. This means PTC is maintaining an EtherCAT link. The PTC Debug LEDs will show: ERR=GREEN, LINKB=GREEN, PHY LED2=BLINK GREEN. Record the number of lost frames. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \item Front panel ECAT RUN LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+        \end{enumerate}
+    \end{enumerate}    
+
+\begin{datarec}{Microcontroller and EtherCAT}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{mcu\_program\_jtag} & MCU programmed over the XMC Link (J14) & PASS/FAIL & Sheet\\
+\texttt{mcu\_program\_insitu} & MCU programmed in situ with openocd & PASS/FAIL & Sheet\\
+\texttt{ecat\_link\_led} & EtherCAT LINK LED on after Toggle Free-Run & Yes/No & Sheet\\
+\texttt{ecat\_lost\_frames} & Lost frames in Op mode & count, 0 & Sheet\\
+\texttt{ecat\_debug\_leds} & Debug LEDs ERR green, LINKB green, PHY LED2 blinking green & Yes/No & Sheet\\
+\texttt{ecat\_run\_led} & ECAT RUN LED on & Yes/No & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Timing}
+\label{section:timing_tests}
+
+Note that the timing system was set up in a previous step, and should be in a state where it is transmitting valid information.
+
+    \begin{enumerate}
+        \item \textbf{RX Test}. Run the following sequence of commands:
+        \begin{enumerate}
+            \item Timing lock on PTC
+\begin{verbatim}
+root@ptc:~# python3 setup_timing.py
+root@ptc:~# poke 0x80020004 0x00010400
+root@ptc:~# peek 0x80020104
+0x00073f00 # timing endpoint reset
+root@ptc:~# poke 0x80020004 0x00010000
+root@ptc:~# peek 0x80020104
+0x18073f00 # endpoint out of reset, and showing 0x8 status (good)
+\end{verbatim}
+        \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \item Front panel LINK LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \item Front panel RX LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \item Timing lock on QC board (\texttt{\textcolor{red}{NOTE:}} Only for ch0; add steps for ch1-5.)
+\begin{verbatim}
+root@qc:~# poke 0x80020004 0x00000400
+root@qc:~# poke 0x80020004 0x00000000
+root@qc:~# peek 0x80020104
+0x18000000 # endpoint out of reset, and showing 0x8 status (good)
+\end{verbatim}
+        \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+        \end{enumerate}
+        \item \textbf{TX Test}
+            \begin{enumerate}
+                \item To measure round trip time, run the following sequence of commands:
+\begin{verbatim}
+dtsbutler -c local.xml mst MST_FMC align measure-delay 0 
+    # should get ~100 clock ticks
+dtsbutler -c local.xml mst MST_FMC align toggle-tx 0 --on|off 
+    # should turn LED on
+\end{verbatim}
+                The RTT in clock ticks (v1.4 says milliseconds) should be displayed; record it \textcolor{red}{(no limit set yet)}. The RTT will vary based on testing conditions, so the purpose of the test is to ensure that the priority encoder and clock multiplexer are installed correctly, and that that the timing stream is routed back through the front panel. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Front panel TX LED. The LED will temporarily illuminate when the RTT test is conducted. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+    \end{enumerate}    
+
+\begin{datarec}{Timing}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{timing} & PTC timing status register after the endpoint reset & hex; status 0x8, locked & Sheet\\
+\texttt{timing\_link\_led} & Timing LINK LED on & Yes/No & Sheet\\
+\texttt{timing\_rx\_led} & RX LED on & Yes/No & Sheet\\
+\texttt{qc\_timing\_lock} & QC board timing status register, channel 0 & hex; 0x18000000 & Sheet\\
+\texttt{timing\_rtt} & Round trip time & clock ticks, about 100 \textcolor{red}{(no limit yet)} & Sheet\\
+\texttt{timing\_tx\_led} & TX LED lit during the round trip test & Yes/No & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+\subsubsection{Ethernet Tests}
+\label{section:eth_tests}
+
+    \begin{enumerate}
+        \item \textbf{Ping Test}
+            \begin{enumerate}
+                \item Front panel LINK LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item Ping. The DUT should come up as 192.168.200.12 on the network. Issue the \texttt{ping} commands from the Linux test machine and ensure the DUT responds. Record the packet loss and the average time. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+        \item \textbf{Throughput Test}. Using iPerf3, run the command \texttt{iperf3 -s} on the DUT through minicom, followed by \texttt{iperf3 -c 192.168.200.12} on the Linux test machine. Alternatively, You can ssh into the PTC as user root. 
+        Use the \texttt{dd} command to transfer the 1GB file called \texttt{thru\_test.bin} to \verb|/dev/null|. Record the rate. \textcolor{blue}{\textbf{Acceptance criteria: $>12.5MB/s$}}.
+        \item \textbf{Front Panel AUX LED}. Illuminate the LED by writing the register address \texttt{\textcolor{red}{TBD}}. \textcolor{red}{Until the register is known, record whether the LED is on.} Note: this is a spare LED that may have a future functionality related to the GbE interface. For now, it is toggled with a register bit. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+    \end{enumerate}
+
+\begin{datarec}{Ethernet}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{gbe\_link\_led} & GbE LINK LED on & Yes/No & Sheet\\
+\texttt{gbe\_ping} & PTC answers ping: packet loss and average time & \%, ms; 0\% loss & Sheet\\
+\texttt{gbe\_throughput} & Transfer rate to the PTC & MB/s, $> 12.5$ & Sheet\\
+\texttt{aux\_led} & AUX LED on after writing its register & Yes/No & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsection{Mechanical Installations}
+\label{section:mechanical}
+
+    \begin{enumerate}
+        \item \textbf{Heatsink Install}
+            \begin{enumerate}
+                \item Clean the top of the LTM-8064 DC-DC converters with an alcohol swab.
+                \item The thermal interface material (TIM) has double sided adhesive. Remove one side of the adhesive, and apply to the top of each LTM-8064.
+                \item Remove the other side of the adhesive on the TIM and apply the heatsink with even pressure. An example of installed heatsinks is shown in Figure ~\ref{heatsink_pcb}. 
+                \begin{figure}[h!]
+                \centering             
+                \includegraphics[scale=0.9]{images/heatsink_pcb.png}
+                    \caption{PTC with installed heatsinks}
+                \label{heatsink_pcb}
+                \end{figure}
+            \end{enumerate}
+        \item \textbf{Front Panel Install}
+            \begin{enumerate}
+                \item Insert light pipes into each LED hole and secure with rubber grommet. 
+                \item Attach the front panel to the DUT at the 2 L-bracket locations. is shown in Figure ~\ref{panel_pcb}. 
+                \begin{figure}[h!]
+                \centering             
+                \includegraphics[scale=0.8]{images/panel_pcb.png}
+                    \caption{PTC with installed front panel. Note: light pipes not shown in this picture.}
+                \label{panel_pcb}
+                \end{figure}
+            \end{enumerate}
+        \item \textbf{Packing} The PTC is now ready to be packed in an ESD bag and placed in a secure location for shipment. Ensure that the overall test result for the DUT is entered in the HWDB: PASS only if every recorded row of the run passed. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}. 
+    \end{enumerate}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsubsection{QC Test Stand Tear-down}
+\label{section:qc_teardown}
+
+After testing is finished for a shift, uninstall any DUT still plugged in. On the QC board, issue the command \texttt{init 0} and wait for the power-down message (a few seconds). Then power off the 24V to the QC board. Finally, power off the 12V to the QC heatsink fans.
+    
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsection{WEIC Tests of a Sample of PTCs}
+\label{section:crate_tests}
+
+A subsample of fully tested and assembled PTCs (including heatsinks and front panels) will be sent to BNL for insertion into a WEIC, as in Figure~\ref{weic}. For this test, the sample PTCs will be instrumented with temperature sensors on each of the main 12V DC-DC converters before insertion into the crate. Then 6 WIBs will be powered on via the PTC, and all FEMBs will be turned on and configured for nominal operating conditions. The procedures for this are defined in the WIB QC procedure.
+    \begin{figure}[h!]
+        \centering             
+        \includegraphics[scale=1.25]{images/WEIC.png}
+            \caption{PTC inserted into WEIC}
+        \label{weic}
+    \end{figure}
+
+Temperature as measured on top of heatsinks \textcolor{blue}{\textbf{Acceptance criteria: $<60C$}} for all heatsinks.
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\subsection{Retests and Repairs}
+\label{section:repairs}
+
+A board keeps its serial number and its single HWDB entry for life. Every test of it is a new run with the next run number; nothing from an earlier run is changed or deleted.
+
+\begin{itemize}
+    \item \textbf{Retest without a repair}: for a failure caused by the setup rather than the board (loose cable, wrong jumper, instrument set up wrong). Record why in the run header (\texttt{retest\_reason}) and which run it repeats.
+    \item \textbf{Repair}: when a board fails and is repaired, record the repair before it is retested, with close-up photos of the defect or the repair. Then retest it as \emph{Retest after repair}, giving the repair number.
+    \item A board that has been repaired but not yet retested should be kept on a list of boards waiting for a retest.
+    \item The photos and orientation checks (4.1.3) need not be repeated on a retest, unless parts were changed.
+\end{itemize}
+
+\begin{datarec}{Repair record (one row per repair)}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.22\linewidth}l@{}}
+\textbf{Field} & \textbf{What} & \textbf{Unit, acceptance} & \textbf{Now in}\\ \hline
+\texttt{serial\_number} & PTC serial & PTC\#\#\# & Sheet\\
+\texttt{repair\_number} & 1 for the first repair of this serial, +1 for each later one & integer & Sheet\\
+\texttt{date} & When the repair was made & date, time & Sheet\\
+\texttt{repaired\_by} & Who made the repair & text & Sheet\\
+\texttt{after\_run} & The run whose failures it repairs & integer & Sheet\\
+\texttt{for\_steps} & Failed rows it addresses (field names) & list & Sheet\\
+\texttt{fault\_found} & What was wrong & text & Sheet\\
+\texttt{action\_taken} & What was done & text & Sheet\\
+\texttt{parts\_replaced} & Reference designators replaced & list & Sheet\\
+\texttt{notes} & Anything else & text & Sheet\\
+\texttt{repair\_photos} & Close-ups of the defect or the repair, up to 6 (file names) & images & Sheet\\
+\end{tabularx}
+\end{datarec}
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\section{End of Shift Checklist}
+\label{app:results}
+
+
+\textbf{Date:}\\
+\textbf{Time:}\\
+\textbf{Tester's Name:} \\
+
+\vskip 2 cm 
+
+
+
+\begin{table}[h!]
+\centering
+\renewcommand{\arraystretch}{2.0}
+\begin{tabularx}{\textwidth}{|l|c|X|}
+\hline
+\textbf{Tested PTC SN} & \textbf{Result (PASS/FAIL/Other)} & \textbf{Comments} \\
+\hline
+ &  &  \\ \hline
+ &  &  \\ \hline
+ &  &  \\ \hline
+ &  &  \\ \hline
+ &  &  \\ \hline
+\end{tabularx}
+%\caption{CE Box Preparation Checklist.}
+\label{tab:results}
+\end{table}
+
+\vskip 2 cm
+\textbf{Notes:}\\
+
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
+\newpage
+\section{Summary of Recorded Data}
+\label{app:data}
+
+Every value in the \emph{Data to record} boxes, in the order of the procedure. \textbf{Now in}: \emph{HWDB (automated)} values are written to the board's HWDB record by the automated test suite today; \emph{Spreadsheet} values are entered by the tester in the QC spreadsheet for now (Section~\ref{section:recording}). \textbf{HWDB}: every value should be in the HWDB; \emph{To add} marks the ones the HWDB record does not hold yet. Fields written with \textit{n} repeat for each converter (0--5) or switch (0--7).
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\begin{longtable}{@{}p{0.06\linewidth}>{\raggedright\arraybackslash}p{0.27\linewidth}>{\raggedright\arraybackslash}p{0.38\linewidth}>{\raggedright\arraybackslash}p{0.13\linewidth}p{0.08\linewidth}@{}}
+\textbf{Sect.} & \textbf{Field} & \textbf{What} & \textbf{Now in} & \textbf{HWDB}\\ \hline\endhead
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Shipment record (once per delivery)}}\\
+4.1 & \texttt{purchase\_order} & Purchase order number & Spreadsheet & To add\\
+4.1 & \texttt{batch\_number} & Production batch number, if the vendor gives one & Spreadsheet & To add\\
+4.1 & \texttt{product\_type} & What the delivery holds & Spreadsheet & To add\\
+4.1 & \texttt{tester\_name} & Who did the reception checks & Spreadsheet & To add\\
+4.1 & \texttt{test\_date} & Date of the reception checks & Spreadsheet & To add\\
+4.1 & \texttt{count\_ordered} & Quantity on the purchase order & Spreadsheet & To add\\
+4.1 & \texttt{count\_received} & Quantity received & Spreadsheet & To add\\
+4.1 & \texttt{count\_vs\_po} & Received matches the purchase order & Spreadsheet & To add\\
+4.1 & \texttt{tester\_notes} & Anything unusual about the delivery & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Front panels}}\\
+4.1.1 & \texttt{front\_panel\_photo} & Photo of one panel from the delivery (file name) & Spreadsheet & To add\\
+4.1.1 & \texttt{fp\_microscope\_sample} & 10\% sample: clean, undamaged, thumb screws included & Spreadsheet & To add\\
+4.1.1 & \texttt{fp\_mechanical\_fit\_sample} & 10\% sample: dimensions, holes and openings match the drawings & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Bare PCBs}}\\
+4.1.2 & \texttt{bare\_pcb\_photo\_front} & Front photo of a bare PCB from the delivery (file name) & Spreadsheet & To add\\
+4.1.2 & \texttt{bare\_pcb\_photo\_back} & Back photo of the same PCB (file name) & Spreadsheet & To add\\
+4.1.2 & \texttt{bare\_pcbs\_certificate\_file} & Vendor certificate and test reports (file names) & Spreadsheet & To add\\
+4.1.2 & \texttt{bare\_pcb\_certificate\_review} & Certificate and test reports reviewed, no problems & Spreadsheet & To add\\
+4.1.2 & \texttt{bare\_sample\_checklist} & Sample board checklist, items (a)--(e), one result each & Spreadsheet & To add\\
+4.1.2 & \texttt{bare\_sample\_sticker} & Sample board sticker: PCB serial, batch, date, inspector & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Assembled PCBs, per delivery}}\\
+4.1.3 & \texttt{assembled\_pcbs\_certificate\_file} & Vendor certificate and test reports (file names) & Spreadsheet & To add\\
+4.1.3 & \texttt{assembled\_pcb\_certificate\_review} & Certificate and test reports reviewed, no problems & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Assembled PCBs, per board (start of the board run)}}\\
+4.1.3 & \texttt{photo\_front} & Front photo (file name: serial, side, date) & Spreadsheet & To add\\
+4.1.3 & \texttt{orientation\_front} & Polarised parts on the front the right way round & Spreadsheet & To add\\
+4.1.3 & \texttt{photo\_back} & Back photo (file name) & Spreadsheet & To add\\
+4.1.3 & \texttt{orientation\_back} & Polarised parts on the back the right way round & Spreadsheet & To add\\
+4.1.3 & \texttt{not\_correct} & For each part that is wrong: reference designator, kind of part, what is wrong (reversed, missing, wrong part, ...) & Spreadsheet & To add\\
+4.1.3 & \texttt{visual\_checklist} & Microscope checklist items (a)--(f), one result each & Spreadsheet & To add\\
+4.1.3 & \texttt{defects} & Each defect: written description and close-up photo (file name) & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Board run header (one row per test run of a board)}}\\
+4.2.3 & \texttt{serial\_number} & PTC serial, scanned from the board's serial label & HWDB (automated) & Yes\\
+4.2.3 & \texttt{tester\_name} & Tester & HWDB (automated) & Yes\\
+4.2.3 & \texttt{test\_location} & Where the test was done & HWDB (automated) & Yes\\
+4.2.3 & \texttt{test\_date / test\_time} & When the run started & HWDB (automated) & Yes\\
+4.2.3 & \texttt{run\_number} & 1 for the first test of this serial, +1 for every later run & Spreadsheet & To add\\
+4.2.3 & \texttt{run\_type} & First test / Retest / Retest after repair & Spreadsheet & To add\\
+4.2.3 & \texttt{follows\_run} & For a retest: the run it repeats & Spreadsheet & To add\\
+4.2.3 & \texttt{after\_repair} & For a retest after repair: the repair number (Section~\ref{section:repairs}) & Spreadsheet & To add\\
+4.2.3 & \texttt{retest\_reason} & For a retest without a repair: why (loose cable, wrong jumper, ...) & Spreadsheet & To add\\
+4.2.3 & \texttt{som\_serial} & Enclustra SoM serial (Section~\ref{section:som_tests}) & Spreadsheet & To add\\
+4.2.3 & \texttt{som\_moved\_from} & Serial of the board this SoM was recorded on before, if any & Spreadsheet & To add\\
+4.2.3 & \texttt{eeprom\_serial} & Unique ID read from the PTC EEPROM (Section~\ref{section:addr_tests}) & HWDB (automated) & Yes\\
+4.2.3 & \texttt{eeprom\_also\_on} & Other serials with the same EEPROM ID, if any & Spreadsheet & To add\\
+4.2.3 & \texttt{ambient\_temperature} & Room temperature (Section~\ref{section:som_tests}) & Spreadsheet & To add\\
+4.2.3 & \texttt{tester\_notes} & Notes on the run & HWDB (automated) & Yes\\
+4.2.3 & \texttt{overall\_result} & PASS only if every row of the run passed & HWDB (automated) & Yes\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Test stand checklist}}\\
+4.2.3 & \texttt{prep\_cables\_connected} & Cables plugged in with power off, strain relief holding them & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_ptc\_seated} & PTC seated in the guardrails, Samtec connectors flush & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_qc\_board\_power} & QC board 24\,V supply: voltage and current from the supply display; amber LED blinking & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_qc\_board\_network} & QC board answers on the network (ssh) & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_fans\_on} & 12\,V fan supply on & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_sd\_card} & SD card clicked into the PTC & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_jumpers} & JT9, JT10, JT11 at 2--3, no other jumpers & Spreadsheet & To add\\
+4.2.3 & \texttt{prep\_dip\_film\_removed} & Film removed from SWT1 and SWT2 & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Power up without the SoM}}\\
+4.3 & \texttt{bare\_power} & 48\,V supply current, no SoM & Spreadsheet & To add\\
+4.3 & \texttt{vp12\_local} & VP12\_LOCAL test point on the DVM & Spreadsheet & To add\\
+4.3 & \texttt{local\_led\_12v} & 12V\_LOCAL front panel LED on & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{DC-DC converter checks (n = 0--5, 18 values)}}\\
+4.3.1 & \texttt{ripple\textit{n}} & RIPPLE\_n voltage on the DVM, SWT1 position n+1 only & Spreadsheet & To add\\
+4.3.1 & \texttt{ripple\textit{n}\_switch\_period} & RIPPLE\_n switching period on the scope & Spreadsheet & To add\\
+4.3.1 & \texttt{wib\textit{n}\_led} & WIB\_n front panel LED on & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{SoM and boot}}\\
+4.3.2 & \texttt{som\_serial} & SoM serial from its Data Matrix label & Spreadsheet & To add\\
+4.3.2 & \texttt{som\_insertion} & SoM inserted without excess force, keying correct & Spreadsheet & To add\\
+4.3.2 & \texttt{boot\_current} & 48\,V supply current a few seconds after power on & Spreadsheet & To add\\
+4.3.2 & \texttt{amber\_led\_blinking} & Amber LED on the SoM blinking & Spreadsheet & To add\\
+4.3.2 & \texttt{12v\_local\_led\_boot} & 12V\_LOCAL LED on & Spreadsheet & To add\\
+4.3.2 & \texttt{pg\_led\_boot} & PG LED on & Spreadsheet & To add\\
+4.3.2 & \texttt{fpga\_done\_led\_boot} & FPGA DONE LED on & Spreadsheet & To add\\
+4.3.2 & \texttt{serial\_connection} & Root login on the PTC serial port & Spreadsheet & To add\\
+4.3.2 & \texttt{repeat\_boots} & Good boots out of 5 & Spreadsheet & To add\\
+4.3.2 & \texttt{ambient\_temperature} & Room temperature & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{DC-DC load test (n = 0--5, 30 values)}}\\
+4.4.1 & \texttt{load\textit{n}\_25pct} & Load current at 25\% (0x216) & Spreadsheet & To add\\
+4.4.1 & \texttt{load\textit{n}\_50pct} & Load current at 50\% (0x226) & Spreadsheet & To add\\
+4.4.1 & \texttt{load\textit{n}\_75pct} & Load current at 75\% (0x236) & Spreadsheet & To add\\
+4.4.1 & \texttt{load\textit{n}\_100pct} & Load current at about 100\% (0x23e) & Spreadsheet & To add\\
+4.4.1 & \texttt{ripple\textit{n}\_full\_load} & AC ripple at full load, RMS on the scope & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{I2C sensor tests (each reading saved with its result)}}\\
+4.5.1 & \texttt{iv\_sensors} & PTC sensors 0x67--0x6c (WIB 0--5) at 25\% load: voltage and current each & HWDB (automated) & Yes\\
+4.5.1 & \texttt{iv\_sensors} & PTC SoM sensor 0x6d: voltage and current & HWDB (automated) & Yes\\
+4.5.1 & \texttt{iv\_sensors} & PTC 2.5\,V (0x6e) and 3.3\,V (0x6f): voltage and current & HWDB (automated) & Yes\\
+4.5.1 & \texttt{qc\_iv\_sensors\_25pct} & QC board sensors, all converters at 25\% load: voltage and current each & HWDB (automated) & Yes\\
+4.5.1 & \texttt{temperature} & Each PTC temperature sensor (0x48--0x4B ...) & HWDB (automated) & Yes\\
+4.5.1 & \texttt{memory} & Memory test (fillmem) & HWDB (automated) & Yes\\
+4.5.1 & \texttt{alert} & Each sensor's ALERT asserted and seen by the FPGA & Spreadsheet & To add\\
+4.5.1 & \texttt{over\_temp\_led} & OVER TEMP LED lit red during the alert test & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Addressing}}\\
+4.5.2 & \texttt{crate\_addr\_\textit{n}} & SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7) & Spreadsheet & To add\\
+4.5.2 & \texttt{eeprom} & EEPROM read; the ID goes in eeprom\_serial & HWDB (automated) & Yes\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Microcontroller and EtherCAT}}\\
+4.5.3 & \texttt{mcu\_program\_jtag} & MCU programmed over the XMC Link (J14) & Spreadsheet & To add\\
+4.5.3 & \texttt{mcu\_program\_insitu} & MCU programmed in situ with openocd & Spreadsheet & To add\\
+4.5.3 & \texttt{ecat\_link\_led} & EtherCAT LINK LED on after Toggle Free-Run & Spreadsheet & To add\\
+4.5.3 & \texttt{ecat\_lost\_frames} & Lost frames in Op mode & Spreadsheet & To add\\
+4.5.3 & \texttt{ecat\_debug\_leds} & Debug LEDs ERR green, LINKB green, PHY LED2 blinking green & Spreadsheet & To add\\
+4.5.3 & \texttt{ecat\_run\_led} & ECAT RUN LED on & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Timing}}\\
+4.5.4 & \texttt{timing} & PTC timing status register after the endpoint reset & Spreadsheet & To add\\
+4.5.4 & \texttt{timing\_link\_led} & Timing LINK LED on & Spreadsheet & To add\\
+4.5.4 & \texttt{timing\_rx\_led} & RX LED on & Spreadsheet & To add\\
+4.5.4 & \texttt{qc\_timing\_lock} & QC board timing status register, channel 0 & Spreadsheet & To add\\
+4.5.4 & \texttt{timing\_rtt} & Round trip time & Spreadsheet & To add\\
+4.5.4 & \texttt{timing\_tx\_led} & TX LED lit during the round trip test & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Ethernet}}\\
+4.5.5 & \texttt{gbe\_link\_led} & GbE LINK LED on & Spreadsheet & To add\\
+4.5.5 & \texttt{gbe\_ping} & PTC answers ping: packet loss and average time & Spreadsheet & To add\\
+4.5.5 & \texttt{gbe\_throughput} & Transfer rate to the PTC & Spreadsheet & To add\\
+4.5.5 & \texttt{aux\_led} & AUX LED on after writing its register & Spreadsheet & To add\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Repair record (one row per repair)}}\\
+4.8 & \texttt{serial\_number} & PTC serial & Spreadsheet & To add\\
+4.8 & \texttt{repair\_number} & 1 for the first repair of this serial, +1 for each later one & Spreadsheet & To add\\
+4.8 & \texttt{date} & When the repair was made & Spreadsheet & To add\\
+4.8 & \texttt{repaired\_by} & Who made the repair & Spreadsheet & To add\\
+4.8 & \texttt{after\_run} & The run whose failures it repairs & Spreadsheet & To add\\
+4.8 & \texttt{for\_steps} & Failed rows it addresses (field names) & Spreadsheet & To add\\
+4.8 & \texttt{fault\_found} & What was wrong & Spreadsheet & To add\\
+4.8 & \texttt{action\_taken} & What was done & Spreadsheet & To add\\
+4.8 & \texttt{parts\_replaced} & Reference designators replaced & Spreadsheet & To add\\
+4.8 & \texttt{notes} & Anything else & Spreadsheet & To add\\
+4.8 & \texttt{repair\_photos} & Close-ups of the defect or the repair, up to 6 (file names) & Spreadsheet & To add\\
+\end{longtable}
+}
+ 
+   
+\end{document}
+%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%

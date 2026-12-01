@@ -1,0 +1,315 @@
+"""Build the v1.5 draft of the QC procedure from the v1.4 LaTeX source.
+
+    python3 make_v15.py ../PTC_QC_Procedures.tex ../PTC_QC_Procedures_v1.5_draft.tex
+
+Every edit is an exact text replacement on v1.4, so the script fails loudly if v1.4 changes.
+The "Data to record" boxes and the summary table come from fields.py.
+"""
+import sys
+from fields import box, summary
+
+src, dst = sys.argv[1:3]
+t = open(src).read()
+HR = "%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%"
+
+
+def rep(old, new, count=1, first=False):
+    """Replace old (which must occur exactly count times); first=True replaces only the first of them."""
+    global t
+    n = t.count(old)
+    assert n == count, f"expected {count}x, found {n}x: {old[:70]!r}"
+    t = t.replace(old, new, 1 if first else -1)
+
+
+def before(anchor, text):
+    rep(anchor, text + anchor)
+
+
+def after(anchor, text):
+    rep(anchor, anchor + text)
+
+
+OPEN = r"\textcolor{red}"
+
+# ---- preamble ------------------------------------------------------------------
+rep("pdftitle={Overleaf Example}", "pdftitle={PTC QC Procedures v1.5 (draft)}")
+rep(r"\usepackage{url}", r"""\usepackage{url}
+\usepackage{float}
+\usepackage{longtable}
+\usepackage{mdframed}
+\usepackage{textcomp}
+% "Data to record" box: the values a step produces, their unit and acceptance, and where
+% they are kept today (HWDB = written by the automated test suite; Sheet = QC spreadsheet)
+\definecolor{recbg}{RGB}{238,244,251}
+\definecolor{recline}{RGB}{35,85,150}
+\newenvironment{datarec}[1]{\par\begin{mdframed}[backgroundcolor=recbg, linecolor=recline,
+  linewidth=0.8pt, innertopmargin=5pt, innerbottommargin=5pt, innerleftmargin=6pt,
+  innerrightmargin=6pt, skipabove=8pt, skipbelow=8pt]\footnotesize
+  \renewcommand{\arraystretch}{1.15}\noindent\textbf{\textcolor{recline}{Data to record: #1}}\par\smallskip}
+  {\end{mdframed}}""")
+
+# ---- version table ----------------------------------------------------------------
+after(r"v1.4 & 2026-09-30 & C. Zuschmidt & Integrated procedure for automated tests; testing redundancies not yet removed until further finalization \\",
+      "\nv1.5 & 2026-12-01 & Penn PTC production & DRAFT. Data to record added to every step, with a summary table "
+      "(Section~\\ref{app:data}); steps corrected from the production test runs of Oct--Nov 2026; retests and "
+      "repairs (Section~\\ref{section:repairs}). Open items in " + OPEN + "{red}. Not approved. \\\\")
+
+# ---- introduction -------------------------------------------------------------------
+after(r"""    \item Installation of front panels and heatsinks, and storage for shipping
+\end{itemize}
+""", r"""
+The reception checks are recorded once per delivery in a \textbf{shipment record}. Everything after that is recorded per board, in a \textbf{board run}: one complete pass of one PTC through the procedure. A board that is tested again (a retest, or a retest after a repair) gets a new run under the same serial number; earlier runs are never overwritten.
+""")
+rep(r"""    \item Section~\ref{section:procedure} shows the step by step procedures required to perform the QC tests
+""", r"""    \item Section~\ref{section:procedure} shows the step by step procedures required to perform the QC tests. Each step ends with a \emph{Data to record} box listing every value it produces
+
+    \item Section~\ref{app:data} lists every recorded value in one table, with where it is kept today and whether it still has to be added to the HWDB
+""")
+
+# ---- equipment ----------------------------------------------------------------------
+rep(r"101 & Digital camera capable of 12MP &  For taking high resolution photographs of both sides of assembled boards \\",
+    r"101 & Digital camera capable of 12MP & For high resolution photographs of both sides of every assembled board, and of front panels and bare PCBs at reception. A DSLR such as the Canon EOS Rebel T7 (24\,MP) on a fixed mount, so every photo is taken from the same height with the same lighting \\")
+rep(r"for entering assembled PCBs into DUNE HWDB  \\",
+    r"for entering assembled PCBs into DUNE HWDB. Must read the 2D codes on the PTC serial labels and the Data Matrix on the Enclustra SoM label \\")
+rep(r"""    \end{tabularx}
+    \caption{List of visual inspection components and their corresponding codes}""",
+    r"""        \hline
+        104 & Label printer & For the PTC serial labels: a 2D code (DataMatrix) with the serial printed beside it, e.g.\ Brother QL-810W with 29\,mm tape \\
+        \hline
+        105 & Reference board & A known-good assembled PTC. Its front and back photos are the baseline for the component orientation check (4.1.3) \\
+        \hline
+        106 & QC spreadsheet & Holds the values in the \emph{Data to record} boxes marked \emph{Sheet} until the HWDB record includes them (Section~\ref{section:recording}) \\
+    \end{tabularx}
+    \caption{List of visual inspection components and their corresponding codes}""")
+rep(r"""        \hline
+        103 & Code Scanner""", r"""        \hline
+        103 & Code Scanner""")
+
+# ---- overview: order of the steps and how results are recorded -------------------------
+after(r"Final assembly involved installing heatsinks and front panels, and preparing the boards for packaging and shipment.",
+      r"""
+
+\subsection{Order of the Steps}
+\label{section:order}
+
+The order below puts each step where the board is in the right state for it and the data it needs is already known. Section numbers refer to Section~\ref{section:procedure}.
+
+\smallskip
+\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\linewidth}{@{}rX@{}}
+\multicolumn{2}{@{}l}{\textbf{Shipment record (once per delivery)}}\\
+1 & Tester, purchase order, batch number and the product in the delivery: front panels, bare PCBs or assembled PCBs. Each delivery holds one kind of product; another product on the same purchase order is a separate record.\\
+2 & That product's checks only (4.1.1, 4.1.2 or the per-delivery part of 4.1.3): counts, photos, vendor certificates, samples, notes.\\[3pt]
+\multicolumn{2}{@{}l}{\textbf{Board run (once per PTC, and again for every retest)}}\\
+0 & Before testing: print serial labels for a batch of new boards and stick one on each board.\\
+1 & Tester name and serial scan (moved from the end of 4.2.3). Look the serial up: a new board, a retest (record why), or a retest after a repair (record the repair first, Section~\ref{section:repairs}).\\
+2 & 4.1.3 front photo, then the front orientation check; back photo, then the back orientation check. Off the test stand, before the SoM and heatsinks are fitted. Not repeated on a retest unless parts were changed.\\
+3 & 4.2.3 test stand checklist, including the QC board supply readings.\\
+4 & 4.3.1 power checks without the SoM.\\
+5 & Fit the SoM; 4.3.2 SoM and boot tests; record the room temperature.\\
+6 & Automated tests (4.5): EEPROM, memory, PTC sensors, QC board sensors at 25\% load, temperatures, sensor alerts and the OVER TEMP LED. Done before the load test so a board with a bad sensor or EEPROM fails before the long load sequence.\\
+7 & 4.4.1 DC-DC load test, converter by converter, with the RMS ripple at full load.\\
+8 & 4.5.2 crate address switches.\\
+9 & 4.5.4 timing: PTC lock, QC board lock, LEDs, round trip.\\
+10 & 4.5.5 Ethernet: LINK LED, ping, throughput, AUX LED.\\
+11 & 4.5.3 microcontroller and EtherCAT (moved to the end, since it is done from the Windows machine).\\
+12 & Notes; overall result: PASS only if every recorded row passed.\\
+\end{tabularx}
+
+\subsection{Recording Results}
+\label{section:recording}
+
+Every step in Section~\ref{section:procedure} ends with a \emph{Data to record} box. Each row gives a field name, what to record, the unit and acceptance criterion, and where the value is kept today:
+
+\begin{itemize}
+    \item \textbf{HWDB}: produced by the automated test suite (Section~\ref{section:automated_test}) and written to the board's HWDB record with its result.
+    \item \textbf{Sheet}: read or judged by the tester. \textbf{For now these values are entered in the QC spreadsheet}, one row per board run (one row per delivery for shipment records, one row per repair for repair records), using the field names as column names. \textbf{All of them should be in the HWDB}: the summary table in Section~\ref{app:data} lists them so the HWDB record can be extended to hold them, after which the spreadsheet is no longer needed.
+\end{itemize}
+
+Rules for every record:
+\begin{itemize}
+    \item Every spreadsheet row starts with the board serial number, the run number, the date and time, and the tester's name, so it can be matched to the HWDB record of the same run.
+    \item Record the value read, with its unit, not only PASS/FAIL. A value with limits is PASS when it is inside them (limits are inclusive); the tester does not judge it separately.
+    \item Yes/No checks are worded so that Yes is the good answer, and are recorded as PASS (Yes) or FAIL (No).
+    \item A step that could not be done (for example the equipment was not available) is recorded as ERROR with a note, not left blank.
+    \item Photos are kept as files named with the serial number, the side and the date, and the file name is recorded.
+    \item The overall result of a run is PASS only if every recorded row of that run is PASS.
+\end{itemize}""")
+
+# ---- 4.1 reception -------------------------------------------------------------------------
+after(r"    \textbf{Note:} For all visual inspections, the \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.",
+      r"""
+
+The checks of 4.1.1--4.1.3 that concern a whole delivery are recorded once per delivery in a \textbf{shipment record}, not repeated with every board. Start the record with the purchase order, the batch number and the product the delivery holds; only that product's checks follow. A delivery is recorded once: check that the same purchase order, product and batch has not been recorded before. Keep the shipment records in the spreadsheet for now; each delivery should get its own HWDB entry, in the same database as the boards.
+
+""" + box("shipment"))
+rep(r"        \item \textbf{Identification and Counting} – Verify that the correct number of panels has been received as per the purchase order.",
+    r"""        \item \textbf{Identification and Counting} – Verify that the correct number of panels has been received as per the purchase order. Record the quantity ordered and the quantity received.
+        \item \textbf{Photo} – Photograph one panel from the delivery, outside face up, the same way round every time. Check there is no glare on the printing and the openings are sharp.""")
+rep(r"The front panels are not tracked in the DUNE HWDB and not serialized.",
+    r"The front panels are not serialized, but each delivery should be recorded in the DUNE HWDB as a shipment record (in the spreadsheet for now).")
+before(r"\subsubsection{Visual Inspection of Bare PCBs}", box("front_panels") + "\n\n")
+rep(r"""        \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order.
+        \item \textbf{Reviewing quality certificates}""",
+    r"""        \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order. Record the quantity ordered and the quantity received.
+        \item \textbf{Photos} – Photograph a bare PCB from the delivery, front and back. Wear the ESD strap and handle it by the edges; lay it the same way round every time and turn it over top to bottom for the back.
+        \item \textbf{Reviewing quality certificates}""", count=2, first=True)
+rep(r"""        \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order.
+        \item \textbf{Reviewing quality certificates}""",
+    r"""        \item \textbf{Identification and Counting} – Verify that the correct number of PCBs has been received as per the purchase order. Record the quantity ordered and the quantity received (shipment record).
+        \item \textbf{Reviewing quality certificates}""")
+rep(r"                \item Make a copy of QC certificates and test reports and upload them to DUNE HWDB. ",
+    r"                \item Make a copy of QC certificates and test reports (PDF, Excel or a scan) and upload them to DUNE HWDB. Keep the files before recording the review result, and record their file names.", count=2)
+before(r"\subsubsection{Visual Inspection of Assembled PCBs}", box("bare_pcbs") + "\n\n")
+rep(r"At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination.",
+    r"At this stage, all PPE should be worn to prevent damage from ESD discharge and contamination. Counting and the certificate review are done once per delivery and go in the shipment record. The photos, the orientation check, the microscope inspection and the serial scan are done for each board at the start of its board run (Section~\ref{section:order}).")
+rep(r"                \item Take a high resolution photograph of the front and back of the boards, and upload to the DUNE HWDB.",
+    r"""                \item Take a high resolution photograph of the front and back of each board, and upload to the DUNE HWDB. Take the photos off the test stand, before the SoM and the heatsinks are fitted, so that no part is hidden:
+                \begin{enumerate}
+                    \item Lay the board on the ESD mat under the fixed camera, front side up (heatsink side, DC-DC converters), with the D-sub connector and the SFP cages at the top. Line it up with the photo of the reference board so that every photo is framed the same way.
+                    \item Check that there is no glare on the chips and that the serial label is readable, then take the front photo.
+                    \item Turn the board over top to bottom (the D-sub and SFP cages end up at the bottom) without moving the camera or the lights, and take the back photo.
+                    \item Name each file with the serial number, the side and the date, and record the file names.
+                \end{enumerate}
+                \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part. For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The orientation check helps the microscope inspection below; it does not replace it.""")
+rep(r"                        \item Incorrect orientation of ICs and polarized components (check pin 1 marker on ICs, and [+] marker on tantalum and polymer capacitors)",
+    r"                        \item Incorrect orientation of ICs and polarized components (check pin 1 marker on ICs, [+] marker on tantalum and polymer capacitors, and the band or cathode mark on diodes and LEDs)")
+rep(r"                \item All boards, whether pass or fail, will have their serial codes scanned into the DUNE HWDB, and the result of the pass or fail will be noted.",
+    r"                \item All boards, whether pass or fail, will have their serial codes scanned into the DUNE HWDB, and the result of the pass or fail will be noted. The serial is scanned from the board's serial label at the start of the board run (Section~\ref{section:dut_setup}).")
+# editorial: v1.4 says "bare" in the assembled PCB section
+rep(r"""Any bare PCBs rejected from the visual inspection process and placed in the box labeled "Rejected bare PCBs" shall be reported to a UPenn electronics engineer. The non-conformance issues will be reported to the vendor.""",
+    r"""Any assembled PCBs rejected from the visual inspection process and placed in the box labeled "Rejected Assembled PCBs" shall be reported to a UPenn electronics engineer. The non-conformance issues will be reported to the vendor.
+
+""" + box("assembled_pcbs") + "\n\n" + box("photos"))
+
+# ---- 4.2.3 preparing a DUT -----------------------------------------------------------------------
+after(r"""\subsubsection{Preparing a DUT for Testing}
+\label{section:dut_setup}
+""", r"""
+\textbf{Serial labels.} Before a batch of new boards is tested, print a serial label for each board (a 2D code with the serial printed beside it) and stick one on each board. Use the next serials that are not yet in the HWDB and have not been printed before, and keep a log of the serials printed. """ + OPEN + r"""{(Open: the serial format, e.g.\ PTC001, is not yet formally confirmed.)}
+
+\textbf{Start of the board run.} Record the tester's name and scan the board's serial label first, so that every later value is filed under it. Then look the serial up in the HWDB and the spreadsheet:
+\begin{itemize}
+    \item \textbf{New board}: run number 1, run type \emph{First test}.
+    \item \textbf{Tested before, no repair since}: a retest. The run number is one more than the last run; record which run it repeats and why it is being retested (for example a loose cable on the QC board, a wrong jumper, the scope set up wrong).
+    \item \textbf{Repaired since the last run}: record the repair first (Section~\ref{section:repairs}), then retest with run type \emph{Retest after repair} and the repair number.
+    \item If the serial has more than one HWDB entry, stop and tell a UPenn electronics engineer; do not add to either entry.
+\end{itemize}
+Before the first run of a shift, check that the HWDB can be reached and that the token is valid (Section~\ref{section:automated_test}); if it cannot, the run can go ahead with the results kept for upload later. Then take the front and back photos with the orientation checks (4.1.3).
+
+""")
+rep(r"Initial current consumption should be about 400mA.",
+    r"Initial current consumption should be about 400mA. Once the amber LED is blinking, record the voltage and current shown on the supply's display. " + OPEN + r"{Proposed limits 23.5--24.5\,V and 350--450\,mA, to be confirmed.}")
+rep(r"It should come up as 192.168.200.10 on the network.",
+    r"It should come up as 192.168.200.10 on the network. " + OPEN + r"{(Open: Section~\ref{section:automated_test} uses 192.168.20.101 for the QC board and 192.168.20.100 for the PTC; one set of addresses should be chosen.)} Record whether the QC board answers.")
+rep(r"        \item Finally, scan the DUT serial number with the scanner.  \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with serial number noted in HWDB}}.",
+    r"        \item The DUT serial number was scanned at the start of the board run (above). Check that the label on the board on the stand matches it.  \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with serial number noted in HWDB}}.")
+before("\n\n" + HR + "\n\\newpage\n\\subsection{Manual QC Tests}",
+       "\n\nEach numbered step above is one row of the test stand checklist, recorded PASS or FAIL.\n\n" + box("run") + "\n\n" + box("prep"))
+
+# ---- 4.3 manual tests ----------------------------------------------------------------------------------
+before(r"\subsubsection{DC-DC Converter Checks}", box("power") + "\n\n")
+rep(r"Acceptance criteria are the same in all cases.",
+    r"Acceptance criteria are the same in all cases. Record all 18 values: the voltage, the switching period and the LED for each converter.")
+before(r"\subsubsection{SoM Tests}", box("dcdc") + "\n\n")
+rep(r"                \item Scan the Enclustra module QR code, and enter this to be tracked in the database. ",
+    r"                \item Scan the Data Matrix code on the Enclustra module label (v1.4 says QR code). It holds only the 10-digit SoM serial printed beside it, e.g.\ 2503804780; if the scan does not give 10 digits, scan again (a PTC serial label scanned by mistake is the usual cause). Record it as the run's SoM serial. A SoM should only ever be on one PTC: if the serial is already recorded on another board, check whether it was moved on purpose; if so, record the board it came from, otherwise scan again. ")
+rep(r"Initially, PTC will consume about 100-200mA. After a few seconds, the amber LED on the Enclustra board will start blinking at a few Hz and remain blinking.",
+    r"Initially, PTC will consume about 100-200mA; record the current a few seconds after power on " + OPEN + r"{(no limit set yet)}. After a few seconds, the amber LED on the Enclustra board will start blinking at a few Hz and remain blinking; record whether it does.")
+rep(r"Repeat the bootup procedure 5 times. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.",
+    r"""Repeat the bootup procedure 5 times and record the number of good boots. \textcolor{blue}{\textbf{Acceptance criteria: 5 of 5}}.
+        \item \textbf{Room temperature} Record the room (ambient) temperature from the bench thermometer. It is the reference for the temperature sensor check in Section~\ref{section:i2c_tests}.""")
+before("\n" + HR + "\n\\newpage\n\\subsection{Semi-automated QC Tests}", box("som") + "\n\n")
+
+# ---- 4.4.1 load test -------------------------------------------------------------------------------------
+rep(r"\textcolor{blue}{\textbf{Acceptance criteria: $1.5A\pm100mA$}}.",
+    r"Record the load current. \textcolor{blue}{\textbf{Acceptance criteria: $1.5A\pm100mA$}}.", count=2)
+rep(r"Confirm the coresponding current draws are 3A, 4.5A, and 6A.",
+    r"Confirm the corresponding current draws are 3A, 4.5A, and 6A, and record each.")
+rep(r"and note the AC ripple with an RMS measurement. \textcolor{blue}{\textbf{Acceptance criteria: $\pm200mV$}}.",
+    r"and record the AC ripple with an RMS measurement. Measure promptly, as loads over 50\% should not run for more than a few minutes. \textcolor{blue}{\textbf{Acceptance criteria: $\leq 200mV$ RMS}}.")
+rep(r"correspond to converters 1 through 5. Repeat the test for all converters. Acceptance criteria are same as above.",
+    r"""correspond to converters 1 through 5 (the registers run backwards: converter $n$ is at \texttt{0x8002004c} $- 4n$). Repeat the test for all converters, one at a time, turning each converter's load back down before moving on to the next. Acceptance criteria are same as above. """ + OPEN + r"""{To confirm: which QC board sensor mux (0x70--0x75) belongs to which converter and whether it is reversed like these registers, and the value that turns a load off (0x0 assumed).}""")
+before("\\subsection{Automated Test Setup}", box("load") + "\n\n")
+
+# ---- 4.5 automated test setup --------------------------------------------------------------------------------
+rep(r"""                \item Manual tests include ethercat, GbE, [TBD] """,
+    r"""                \item Manual tests include the test stand checklist (4.2.3), the readings without the SoM (4.3.1), the SoM and boot checks (4.3.2), the room temperature, the load currents and ripple (4.4.1), the OVER TEMP LED, the 8 crate address switches, MCU and EtherCAT, the timing LEDs and round trip, and the Ethernet LEDs, ping and throughput. Until the suite prompts for all of them, record them in the QC spreadsheet (Section~\ref{section:recording}). """)
+rep(r"then capture a webcam image of the board and post it.",
+    r"then post the front and back photos taken at the start of the run (4.1.3). The overall result is PASS only if every row passed. Each board has one HWDB entry; each run is added to it with its tester, date and run number, so retests and repairs are kept under the same serial.")
+rep(r"Confirm the log reports each upload succeeded.",
+    r"Confirm the log reports each upload succeeded. If an upload fails, keep the record and the photos and upload them later; do not test the board again just to upload.")
+rep(r"The full set of values to be written into the HWDB will be parsed by a Python scope (to be written) and assigned PASS/FAIL values based on the acceptance criteria.",
+    r"The full set of values to be written into the HWDB is read on the DUT, checked against the acceptance criteria below and saved with each result: every sensor's voltage and current, and every temperature, not only PASS/FAIL.")
+rep(r"All 8 temperature sensors should read close to ambient temperature.",
+    r"All 8 temperature sensors should read close to ambient temperature (the room temperature recorded in Section~\ref{section:som_tests}). " + OPEN + r"{Only 4 sensor addresses are known (0x48--0x4B); the other 4 are still to be found.}")
+rep(r"and readback the ALERT register over I2C. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.",
+    r"and readback the ALERT register over I2C, and check that the FPGA flags it too in register \texttt{0x80020108} (the v1.4 script read \texttt{0x80020104}, which is the timing status register). Afterwards restore each sensor's defaults. " + OPEN + r"{To confirm: the defaults (max VIN 0xFFF0, alerts disabled).} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.")
+rep(r"the OVER TEMP LED should illuminate in RED on the front panel.",
+    r"the OVER TEMP LED should illuminate in RED on the front panel; watch it while the ALARM test runs.")
+before(r"\subsubsection{Addressing}", box("sensors") + "\n\n")
+rep(r"This will read the globally unique serial ID from the EEROM.",
+    r"This will read the globally unique serial ID from the EEPROM. Record it as the run's EEPROM ID. Each PTC has its own: if the same ID is already recorded on another serial, record that and tell a UPenn electronics engineer, as the serial label may be on the wrong board.")
+before(r"\subsubsection{Microcontroller Tests}", box("addr") + "\n\n")
+after(r"""\subsubsection{Microcontroller Tests}
+\label{section:mcu_tests}
+""", r"""
+These steps are done from the Windows machine, so they are done last in the board run (Section~\ref{section:order}).
+""")
+rep(r"PHY\_KED2=BLINK GREEN.", r"PHY LED2=BLINK GREEN. Record the number of lost frames.")
+before(r"\subsubsection{Timing}", box("mcu") + "\n\n")
+rep(r"The RTT in milliseconds should be displayed.",
+    r"The RTT in clock ticks (v1.4 says milliseconds) should be displayed; record it " + OPEN + r"{(no limit set yet)}.")
+rep(r"0x18073f00 # endpoint out of reset, and showing 0x8 status (good)",
+    r"0x18073f00 # endpoint out of reset, and showing 0x8 status (good)")
+before(r"\subsubsection{Ethernet Tests}", box("timing") + "\n\n")
+rep(r"Issue the \texttt{ping} commands from the Linux test machine and ensure the DUT responds.",
+    r"Issue the \texttt{ping} commands from the Linux test machine and ensure the DUT responds. Record the packet loss and the average time.")
+rep(r"\textcolor{blue}{\textbf{Acceptance criteria: $>12.5MB/s$}}.",
+    r"Record the rate. \textcolor{blue}{\textbf{Acceptance criteria: $>12.5MB/s$}}.")
+rep(r"Illuminate the LED by writing the register address \texttt{\textcolor{red}{TBD}}.",
+    r"Illuminate the LED by writing the register address \texttt{\textcolor{red}{TBD}}. " + OPEN + r"{Until the register is known, record whether the LED is on.}")
+before("\n" + HR + "\n\\newpage\n\\subsection{Mechanical Installations}", "\n" + box("eth") + "\n")
+
+# the file in doc/images is WEIC.png; weic.png only works on case-insensitive file systems
+rep(r"{images/weic.png}", r"{images/WEIC.png}")
+
+# ---- packing, repairs, summary --------------------------------------------------------------------------------
+rep(r"Ensure that the overall test result for the DUT is entered in the HWDB.",
+    r"Ensure that the overall test result for the DUT is entered in the HWDB: PASS only if every recorded row of the run passed.")
+after(r"Temperature as measured on top of heatsinks \textcolor{blue}{\textbf{Acceptance criteria: $<60C$}} for all heatsinks.",
+      r"""
+
+""" + HR + r"""
+\newpage
+\subsection{Retests and Repairs}
+\label{section:repairs}
+
+A board keeps its serial number and its single HWDB entry for life. Every test of it is a new run with the next run number; nothing from an earlier run is changed or deleted.
+
+\begin{itemize}
+    \item \textbf{Retest without a repair}: for a failure caused by the setup rather than the board (loose cable, wrong jumper, instrument set up wrong). Record why in the run header (\texttt{retest\_reason}) and which run it repeats.
+    \item \textbf{Repair}: when a board fails and is repaired, record the repair before it is retested, with close-up photos of the defect or the repair. Then retest it as \emph{Retest after repair}, giving the repair number.
+    \item A board that has been repaired but not yet retested should be kept on a list of boards waiting for a retest.
+    \item The photos and orientation checks (4.1.3) need not be repeated on a retest, unless parts were changed.
+\end{itemize}
+
+""" + box("repair"))
+rep(r"""\textbf{Notes:}\\
+""", r"""\textbf{Notes:}\\
+
+""" + HR + r"""
+\newpage
+\section{Summary of Recorded Data}
+\label{app:data}
+
+Every value in the \emph{Data to record} boxes, in the order of the procedure. \textbf{Now in}: \emph{HWDB (automated)} values are written to the board's HWDB record by the automated test suite today; \emph{Spreadsheet} values are entered by the tester in the QC spreadsheet for now (Section~\ref{section:recording}). \textbf{HWDB}: every value should be in the HWDB; \emph{To add} marks the ones the HWDB record does not hold yet. Fields written with \textit{n} repeat for each converter (0--5) or switch (0--7).
+
+{\footnotesize
+\renewcommand{\arraystretch}{1.1}
+""" + summary() + r"""
+}
+""")
+
+open(dst, "w").write(t)
+print("ok", dst, len(t))
