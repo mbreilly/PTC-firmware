@@ -169,6 +169,7 @@ NOW = {"A": "HWDB", "M": "Sheet"}
 
 def tt(key: str) -> str:
     k = key if "\\_" in key else key.replace("_", "\\_")
+    k = k.replace("\\_", "\\_\\allowbreak{}")   # long field names may break after an underscore
     return "\\texttt{" + k.replace("{n}", "\\textit{n}") + "}"
 
 

@@ -46,7 +46,10 @@ rep(r"\usepackage{url}", r"""\usepackage{url}
   linewidth=0.8pt, innertopmargin=5pt, innerbottommargin=5pt, innerleftmargin=6pt,
   innerrightmargin=6pt, skipabove=8pt, skipbelow=8pt]\footnotesize
   \renewcommand{\arraystretch}{1.15}\noindent\textbf{\textcolor{recline}{Data to record: #1}}\par\smallskip}
-  {\end{mdframed}}""")
+  {\end{mdframed}}
+% fewer lines running into the margin: looser spacing where needed, smaller verbatim blocks
+\setlength{\emergencystretch}{3em}
+\makeatletter\renewcommand{\verbatim@font}{\ttfamily\footnotesize}\makeatother""")
 
 # ---- version table ----------------------------------------------------------------
 after(r"v1.4 & 2026-09-30 & C. Zuschmidt & Integrated procedure for automated tests; testing redundancies not yet removed until further finalization \\",
@@ -345,6 +348,18 @@ after(r"""        \label{qc_test_stand_close}
     \end{figure}""")
 rep(r"and illustrated in Figures~\ref{qc_test_stand} -- Figures~\ref{qc_test_stand_close}.",
     r"and illustrated in Figures~\ref{qc_test_stand} -- \ref{setup_power_switch}. Figures~\ref{setup_bench}--\ref{setup_power_switch} show the bench as set up at Penn.")
+
+
+# long monospace strings from v1.4 that ran into the right margin
+rep(r"\texttt{0x80020048, 0x80020044, 0x80020040, 0x8002003c, 0x80020038}",
+    r"\texttt{0x80020048}, \texttt{0x80020044}, \texttt{0x80020040}, \texttt{0x8002003c}, \texttt{0x80020038}")
+rep(r"\item \texttt{pip install -r ptctestclient/requirements.txt -r ptctestsuite/requirements.txt}",
+    r"\item \texttt{pip install -r ptctestclient/requirements.txt} \\ \texttt{\phantom{pip install}-r ptctestsuite/requirements.txt}")
+rep(r"""run the command \newline \verb|openocd -f ptc-flash.cfg -c "set FIRMWARE { /home/root/xmc4300_firm.elf }|.""",
+    r"""run the command
+\begin{verbatim}
+openocd -f ptc-flash.cfg -c "set FIRMWARE { /home/root/xmc4300_firm.elf }"
+\end{verbatim}""")
 
 # keep the equipment tables where they are written (v1.4's [h] lets the longer table 1 float to the end)
 rep(r"\begin{table}[h]" + "\n", r"\begin{table}[H]" + "\n", count=3)
