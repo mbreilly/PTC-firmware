@@ -289,6 +289,63 @@ before("\n" + HR + "\n\\newpage\n\\subsection{Mechanical Installations}", "\n" +
 # the file in doc/images is WEIC.png; weic.png only works on case-insensitive file systems
 rep(r"{images/weic.png}", r"{images/WEIC.png}")
 
+
+# ---- equipment as set up at Penn (photos of 2026-12-01) ---------------------------------
+rep(r"Mounted on a fixed stand above the ESD mat and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\",
+    r"Mounted on a copy stand above the ESD mat, lit by two magnifier lamps (Figure~\ref{photo_stand}), and connected to the Linux machine by USB, so every photo is taken from the same height with the same lighting \\")
+after(r"""        \label{scanner}
+    \end{figure}""", r"""
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.55\textwidth]{images/setup_photo_stand.jpg}
+        \caption{Photo stand at Penn: the Canon EOS Rebel T7 on a copy stand over the ESD mat, with two magnifier lamps for even lighting. Boards are photographed here off the test stand.}
+        \label{photo_stand}
+    \end{figure}""")
+rep(r"202 & 24V @ 3A laboratory power supply and cable  &  24V for QC board, 12V for cooling fans \\",
+    r"202 & 24V power supply and cable (at Penn: Mean Well SE-450-24) & 24V for QC board. The 12V for the cooling fans comes from a second supply \\")
+rep(r"203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT) \\",
+    r"203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT). At Penn: TDK-Lambda \textcolor{red}{(model to confirm)} \\")
+rep(r"204 & Oscilloscope, at least 2 channels and probes, at least 100MHz bandwidth  &",
+    r"204 & Oscilloscope, at least 2 channels and probes, at least 100MHz bandwidth (at Penn: Tektronix MSO4104) &")
+rep(r"205 & Digital volt meter (DVM)  &  For probing test points\\",
+    r"205 & Digital volt meter (DVM) (at Penn: Fluke handheld) &  For probing test points\\")
+rep(r"209 & GbE network switch & For connecting PTC and QC board to Linux machine  \\",
+    r"209 & GbE network switch & For connecting PTC and QC board to Linux machine (at Penn: Netgear switch on the instrument shelf, TP-Link Omada switch on the bench) \\")
+rep(r"215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\",
+    r"""215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\
+        \hline
+        216 & Xilinx JTAG cable & For programming the timing master FPGA (4.2.2). At Penn: Digilent JTAG-HS3 \\
+        \hline
+        217 & Network power switch & Digital Loggers Web Power Switch Pro: switches the supplies from the Linux machine or a browser. Outlets at Penn: 24V QC board \#5, 12V fans \#8, 48V PTC \#4 \\
+        \hline
+        218 & Spectrum analyzer (optional) & Agilent N9320B, for debugging noise and ripple; not needed for the procedure \\""")
+after(r"""        \label{qc_test_stand_close}
+    \end{figure}""", r"""
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.85\textwidth]{images/setup_bench.jpg}
+        \caption{Test bench at Penn: QC board with a PTC seated, cooling fan, DVM, network switch, and the Linux machine's screen and keyboard.}
+        \label{setup_bench}
+    \end{figure}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.85\textwidth]{images/setup_instruments.jpg}
+        \caption{Instrument shelf at Penn: Tektronix MSO4104 oscilloscope, Agilent N9320B spectrum analyzer, Mean Well 24V supply and network switch. The tag on the shelf lists the power switch outlets for the 24V QC board, 12V fan and 48V PTC supplies.}
+        \label{setup_instruments}
+    \end{figure}
+
+    \begin{figure}[h!]
+        \centering
+        \includegraphics[width=0.7\textwidth]{images/setup_power_switch.jpg}
+        \caption{Network power switch (Digital Loggers Web Power Switch Pro) and the JTAG-HS3 cable on the bench.}
+        \label{setup_power_switch}
+    \end{figure}""")
+rep(r"and illustrated in Figures~\ref{qc_test_stand} -- Figures~\ref{qc_test_stand_close}.",
+    r"and illustrated in Figures~\ref{qc_test_stand} -- \ref{setup_power_switch}. Figures~\ref{setup_bench}--\ref{setup_power_switch} show the bench as set up at Penn.")
+
 # keep the equipment tables where they are written (v1.4's [h] lets the longer table 1 float to the end)
 rep(r"\begin{table}[h]" + "\n", r"\begin{table}[H]" + "\n", count=3)
 
