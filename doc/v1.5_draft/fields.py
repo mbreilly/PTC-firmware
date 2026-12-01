@@ -164,6 +164,8 @@ GROUPS = [
     ]),
 ]
 
+import re
+
 NOW = {"A": "HWDB", "M": "Sheet"}
 
 
@@ -173,15 +175,26 @@ def tt(key: str) -> str:
     return "\\texttt{" + k.replace("{n}", "\\textit{n}") + "}"
 
 
+def kind(unit: str) -> str:
+    """Info: a fact recorded as it is (no acceptance). Check: judged PASS/FAIL or Yes/No.
+    Reading: a measured value, PASS when inside its limits (some limits still open)."""
+    if "PASS" in unit or "Yes/No" in unit:
+        return "Check"
+    if re.search(r"--|\$|hex;|count, |\\textdegree|clock|MB/s|\\%", unit):
+        return "Reading"
+    return "Info"
+
+
 def box(gid: str) -> str:
     for g, sec, title, rows in GROUPS:
         if g == gid:
             out = ["\\begin{datarec}{%s}" % title,
-                   "\\noindent\\begin{tabularx}{\\linewidth}{@{}>{\\raggedright\\arraybackslash}p{0.27\\linewidth}"
-                   ">{\\raggedright\\arraybackslash}X>{\\raggedright\\arraybackslash}p{0.22\\linewidth}l@{}}",
-                   "\\textbf{Field} & \\textbf{What} & \\textbf{Unit, acceptance} & \\textbf{Now in}\\\\ \\hline"]
+                   "\\noindent\\begin{tabularx}{\\linewidth}{@{}>{\\raggedright\\arraybackslash}p{0.25\\linewidth}"
+                   ">{\\raggedright\\arraybackslash}X>{\\raggedright\\arraybackslash}p{0.21\\linewidth}"
+                   ">{\\raggedright\\arraybackslash}p{0.075\\linewidth}>{\\raggedright\\arraybackslash}p{0.065\\linewidth}@{}}",
+                   "\\textbf{Field} & \\textbf{What} & \\textbf{Unit or limits} & \\textbf{Kind} & \\textbf{Now in}\\\\ \\hline"]
             for key, what, unit, src in rows:
-                out.append("%s & %s & %s & %s\\\\" % (tt(key), what, unit, NOW[src]))
+                out.append("%s & %s & %s & %s & %s\\\\" % (tt(key), what, unit, kind(unit), NOW[src]))
             out += ["\\end{tabularx}", "\\end{datarec}"]
             return "\n".join(out)
     raise KeyError(gid)

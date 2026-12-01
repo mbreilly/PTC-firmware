@@ -141,7 +141,15 @@ The order below puts each step where the board is in the right state for it and 
 \subsection{Recording Results}
 \label{section:recording}
 
-Every step in Section~\ref{section:procedure} ends with a \emph{Data to record} box. Each row gives a field name, what to record, the unit and acceptance criterion, and where the value is kept today:
+Every step in Section~\ref{section:procedure} ends with a \emph{Data to record} box. Each row gives a field name, what to record, its unit or limits, its kind, and where the value is kept today. The kind says how the value is judged:
+
+\begin{itemize}
+    \item \textbf{Info}: a fact recorded as it is, such as a serial number, a count, a date or a file name. It has no acceptance criterion and no PASS/FAIL.
+    \item \textbf{Check}: a step the tester judges, recorded as PASS/FAIL (or Yes/No).
+    \item \textbf{Reading}: a measured value, recorded with its unit; it is PASS when it is inside its limits. A few readings have no limit yet (marked in red) and are recorded without a result.
+\end{itemize}
+
+Where the value is kept today:
 
 \begin{itemize}
     \item \textbf{HWDB}: produced by the automated test suite (Section~\ref{section:automated_test}) and written to the board's HWDB record with its result.
@@ -159,7 +167,9 @@ Rules for every record:
 \end{itemize}""")
 
 # ---- 4.1 reception -------------------------------------------------------------------------
-after(r"    \textbf{Note:} For all visual inspections, the \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.",
+rep(r"    \textbf{Note:} For all visual inspections, the \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.",
+    r"    \textbf{Note:} Each visual inspection check is judged \textcolor{blue}{\textbf{PASS/FAIL}}. The other values in a shipment record (purchase order, batch, product, tester, date, counts, file names, notes) are information: they are recorded as they are and have no pass/fail. Each \emph{Data to record} box says which is which in its \emph{Kind} column.")
+after(r"says which is which in its \emph{Kind} column.",
       r"""
 
 The checks of 4.1.1--4.1.3 that concern a whole delivery are recorded once per delivery in a \textbf{shipment record}, not repeated with every board. Start the record with the purchase order, the batch number and the product the delivery holds; only that product's checks follow. A delivery is recorded once: check that the same purchase order, product and batch has not been recorded before. Keep the shipment records in the spreadsheet for now; each delivery should get its own HWDB entry, in the same database as the boards.
