@@ -29,7 +29,7 @@ Fields & Every field in this procedure, where it is kept today and whether the H
 \end{enumerate}
 
 \subsection*{End of shift}
-Before leaving, check that every board run of the shift has a row in the \emph{Shift log} with a result, that every FAIL has a comment saying what failed and where the board went, and save the workbook to the shared QC folder. Table~\ref{tab:shift_log_mock} shows the Shift log of the mock workbook and Table~\ref{tab:run_mock} part of a failed run.
+Before leaving, check that every board run of the shift has a row in the \emph{Shift log} with a result, that every FAIL has a comment saying what failed and where the board went, and save the workbook to the shared QC folder. Table~\ref{tab:shift_log_mock} shows the Shift log of the mock workbook and Figure~\ref{fig:run_mock} the first page of a failed run.
 
 \begin{table}[H]
 \centering
@@ -47,20 +47,9 @@ PTC012 & 1 & First test & 11:05 & PTC012-1 & \cellcolor{red!20}FAIL & 2 & WIB 3 
 \label{tab:shift_log_mock}
 \end{table}
 
-\begin{table}[H]
+\begin{figure}[H]
 \centering
-\footnotesize
-\renewcommand{\arraystretch}{1.3}
-\begin{tabularx}{\textwidth}{|l|l|X|c|c|c|c|}
-\hline
-\textbf{Sect.} & \textbf{Field} & \textbf{Unit or limits} & \textbf{Min} & \textbf{Max} & \textbf{Value} & \textbf{Result} \\ \hline
-5.3 & \texttt{vp12\_local} & V, 12.00--12.35 & 12.00 & 12.35 & 12.18 & \cellcolor{green!20}PASS \\ \hline
-5.3.1 & \texttt{ripple2} & V, 12.00--12.35 & 12.00 & 12.35 & 12.17 & \cellcolor{green!20}PASS \\ \hline
-5.3.1 & \texttt{ripple3} & V, 12.00--12.35 & 12.00 & 12.35 & 11.62 & \cellcolor{red!20}FAIL \\ \hline
-5.3.1 & \texttt{wib3\_led} & Yes/No & & & No & \cellcolor{red!20}FAIL \\ \hline
-5.3.2 & \texttt{boot\_current} & mA, about 100--200 (no limit yet) & & & 150 & no limit \\ \hline
-5.5.4 & \texttt{timing} & hex; status 0x8, locked & & & 0x8 & \cellcolor{green!20}PASS \\ \hline
-\end{tabularx}
-\caption{Part of run tab PTC012-1 (mock data). Overall result: FAIL, 2 failed rows.}
-\label{tab:run_mock}
-\end{table}
+\includegraphics[width=\textwidth]{images/qc_sheet_run_mock.png}
+\caption{First page of run tab PTC012-1 (mock data). Overall result FAIL with 2 failed rows (\texttt{ripple3} at 11.62\,V and \texttt{wib3\_led} No, further down the tab). Yellow cells are filled in by the tester; Result is worked out from Value, Min and Max.}
+\label{fig:run_mock}
+\end{figure}
