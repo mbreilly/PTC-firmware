@@ -81,7 +81,7 @@ entity Mercury_XU5_PE1 is
 --    VP12_IV_ALERT4                  : in    std_logic;
 --    VP12_IV_ALERT5                  : in    std_logic;
 --    VP12_IV_ALERT6                  : in    std_logic;
-    VP48_IV_ALERT                   : in    std_logic;
+--    VP48_IV_ALERT                   : in    std_logic;  -- no pin on the QC board
 --    SOC_I2C_SW_RST                  : out   std_logic;
 --    SFP1_TX_FAULT                   : in    std_logic;
 --    SFP2_TX_FAULT                   : in    std_logic;
@@ -124,15 +124,15 @@ entity Mercury_XU5_PE1 is
     GTR1_SPARE_N                    : inout std_logic;
     
 -- Eliot's Adjustments
-    VP2V5_PG                        : out   std_logic;
-    VP3V3_PG                        : out   std_logic;
-    LOAD_IV_ALERT                   : out   std_logic;
-    LOAD_EN0                        : out   std_logic;
-    LOAD_EN1                        : out   std_logic;
-    LOAD_EN2                        : out   std_logic;
-    LOAD_EN3                        : out   std_logic;
-    LOAD_EN4                        : out   std_logic;
-    LOAD_EN5                        : out   std_logic;
+    VP2V5_PG                        : in    std_logic;
+    VP3V3_PG                        : in    std_logic;
+    LOAD_IV_ALERT                   : in    std_logic;
+    LOAD_EN0                        : inout std_logic;
+    LOAD_EN1                        : inout std_logic;
+    LOAD_EN2                        : inout std_logic;
+    LOAD_EN3                        : inout std_logic;
+    LOAD_EN4                        : inout std_logic;
+    LOAD_EN5                        : inout std_logic;
     PWM0                            : out   std_logic;
     PWM1                            : out   std_logic;
     PWM2                            : out   std_logic;
@@ -143,24 +143,24 @@ entity Mercury_XU5_PE1 is
     SYS_CMD_P                       : out   std_logic;
     SYS_CMD_N                       : out   std_logic;
     
-    SYS_CMD_P5                      : in   std_logic;
-    SYS_CMD_N5                      : in   std_logic;
+    SYS_CMD_P5                      : out  std_logic;
+    SYS_CMD_N5                      : out  std_logic;
 
     
-    SYS_CMD_P4                      : in   std_logic;
-    SYS_CMD_N4                      : in   std_logic;
+    SYS_CMD_P4                      : out  std_logic;
+    SYS_CMD_N4                      : out  std_logic;
     
-    SYS_CMD_P3                      : in   std_logic;
-    SYS_CMD_N3                      : in   std_logic; 
+    SYS_CMD_P3                      : out  std_logic;
+    SYS_CMD_N3                      : out  std_logic; 
     
-    SYS_CMD_P2                      : in   std_logic;
-    SYS_CMD_N2                      : in   std_logic;
+    SYS_CMD_P2                      : out  std_logic;
+    SYS_CMD_N2                      : out  std_logic;
     
-    SYS_CMD_P1                      : in   std_logic;
-    SYS_CMD_N1                      : in   std_logic;
+    SYS_CMD_P1                      : out  std_logic;
+    SYS_CMD_N1                      : out  std_logic;
     
-    SYS_CMD_P0                      : in   std_logic;
-    SYS_CMD_N0                      : in   std_logic;
+    SYS_CMD_P0                      : out  std_logic;
+    SYS_CMD_N0                      : out  std_logic;
     
     SOC_AUX_IO0                     : inout   std_logic;
     SOC_AUX_IO1                     : inout   std_logic;
@@ -506,32 +506,28 @@ architecture rtl of Mercury_XU5_PE1 is
     port (
       clk_axi             : in    std_logic;
       reg_rw_in           : in    std_logic_vector(2047 downto 0);
-      VP2V5_ALERT         : in    std_logic;
-      VP3V3_ALERT         : in    std_logic;
-      VP12_IV_ALERT       : in    std_logic;
+      reg_ro_out          : out   std_logic_vector(2047 downto 0);
       SYS_CMD             : out   std_logic;
-      MUX_CLK             : in    std_logic;
       SOC_AUX_CLK         : out   std_logic;
-      PWM0                : out   std_logic;
-      PWM1                : out   std_logic;
-      PWM2                : out   std_logic;
-      PWM3                : out   std_logic;
-      PWM4                : out   std_logic;
-      PWM5                : out   std_logic;
-      BP_IO               : out    std_logic_vector(5 downto 0);
+      MUX_CLK             : in    std_logic;
+      MUX_SEL             : out   std_logic_vector(2 downto 0);
+      WIB_TX              : out   std_logic_vector(5 downto 0);
+      TIMING_GOOD         : out   std_logic;
+      BP_IO               : out   std_logic_vector(5 downto 0);
       BP_IO_OE            : inout std_logic;
+      CRATE_ADDR          : inout std_logic_vector(7 downto 0);
+      CRATE_ADDR_OE       : out   std_logic;
+      SOC_AUX_IO          : inout std_logic_vector(15 downto 0);
       EN_3V3              : out   std_logic;
       EN_2V5              : out   std_logic;
-      CRATE_ADDR_OE       : out   std_logic;
-      CRATE_ADDR          : inout std_logic_vector(7 downto 0);
-      
-      SOC_AUX_IO          : inout std_logic_vector(15 downto 0);
-      
-      MUX_SEL             : out   std_logic_vector(2 downto 0);
-      MUX_CLK_IN_P        : in    std_logic;
-      MUX_CLK_IN_N        : in    std_logic;
-
-      reg_ro_out          : out    std_logic_vector(2047 downto 0)
+      VP2V5_ALERT         : in    std_logic;
+      VP3V3_ALERT         : in    std_logic;
+      VP2V5_PG            : in    std_logic;
+      VP3V3_PG            : in    std_logic;
+      VP12_IV_ALERT       : in    std_logic;
+      LOAD_IV_ALERT       : in    std_logic;
+      PWM                 : out   std_logic_vector(5 downto 0);
+      LOAD_EN             : inout std_logic_vector(5 downto 0)
     );
     end component top_RTL;
     
@@ -548,6 +544,8 @@ architecture rtl of Mercury_XU5_PE1 is
   signal SYS_CMD          : std_logic;
   signal MUX_CLK          : std_logic;
   signal SOC_AUX_CLK      : std_logic;
+  signal WIB_TX           : std_logic_vector(5 downto 0);
+  signal TIMING_GOOD      : std_logic;
   signal iic_ptc_scl_i    : std_logic;
   signal iic_ptc_scl_o    : std_logic;
   signal iic_ptc_scl_t    : std_logic;
@@ -715,11 +713,15 @@ begin
     port map (
     clk_axi             => Clk100,
     reg_rw_in           => reg_rw,
-    VP2V5_ALERT         => VP2V5_ALERT,
-    VP3V3_ALERT         => VP3V3_ALERT,
-    VP12_IV_ALERT    => VP12_IV_ALERT,
-    
+    reg_ro_out          => reg_ro,
+    SYS_CMD             => SYS_CMD,
+    SOC_AUX_CLK         => SOC_AUX_CLK,
     MUX_CLK             => MUX_CLK,
+    MUX_SEL(0)          => MUX_SEL0,
+    MUX_SEL(1)          => MUX_SEL1,
+    MUX_SEL(2)          => MUX_SEL2,
+    WIB_TX              => WIB_TX,
+    TIMING_GOOD         => TIMING_GOOD,
     BP_IO(0)            => BP_IO0,
     BP_IO(1)            => BP_IO1,
     BP_IO(2)            => BP_IO2,
@@ -727,10 +729,6 @@ begin
     BP_IO(4)            => BP_IO4,
     BP_IO(5)            => BP_IO5,
     BP_IO_OE            => BP_IO_OE,
-    
-    EN_3V3              => EN_3V3,
-    EN_2V5              => EN_2V5,
-    CRATE_ADDR_OE       => CRATE_ADDR_OE,
     CRATE_ADDR(0)       => CRATE_ADDR0,
     CRATE_ADDR(1)       => CRATE_ADDR1,
     CRATE_ADDR(2)       => CRATE_ADDR2,
@@ -739,14 +737,7 @@ begin
     CRATE_ADDR(5)       => CRATE_ADDR5,
     CRATE_ADDR(6)       => CRATE_ADDR6,
     CRATE_ADDR(7)       => CRATE_ADDR7,
-    
-    PWM0                => PWM0,
-    PWM1                => PWM1,
-    PWM2                => PWM2,
-    PWM3                => PWM3,
-    PWM4                => PWM4,
-    PWM5                => PWM5,
-    
+    CRATE_ADDR_OE       => CRATE_ADDR_OE,
     SOC_AUX_IO(0)       => SOC_AUX_IO0,
     SOC_AUX_IO(1)       => SOC_AUX_IO1,
     SOC_AUX_IO(2)       => SOC_AUX_IO2,
@@ -763,17 +754,37 @@ begin
     SOC_AUX_IO(13)      => SOC_AUX_IO13,
     SOC_AUX_IO(14)      => SOC_AUX_IO14,
     SOC_AUX_IO(15)      => SOC_AUX_IO15,
-    
-    MUX_SEL(0)          => MUX_SEL0,
-    MUX_SEL(1)          => MUX_SEL1,
-    MUX_SEL(2)          => MUX_SEL2,
-    
-    MUX_CLK_IN_P        => MUX_CLK_IN_P,
-    MUX_CLK_IN_N        => MUX_CLK_IN_N,
-    
-       
-    reg_ro_out          => reg_ro
+    EN_3V3              => EN_3V3,
+    EN_2V5              => EN_2V5,
+    VP2V5_ALERT         => VP2V5_ALERT,
+    VP3V3_ALERT         => VP3V3_ALERT,
+    VP2V5_PG            => VP2V5_PG,
+    VP3V3_PG            => VP3V3_PG,
+    VP12_IV_ALERT       => VP12_IV_ALERT,
+    LOAD_IV_ALERT       => LOAD_IV_ALERT,
+    PWM(0)              => PWM0,
+    PWM(1)              => PWM1,
+    PWM(2)              => PWM2,
+    PWM(3)              => PWM3,
+    PWM(4)              => PWM4,
+    PWM(5)              => PWM5,
+    LOAD_EN(0)          => LOAD_EN0,
+    LOAD_EN(1)          => LOAD_EN1,
+    LOAD_EN(2)          => LOAD_EN2,
+    LOAD_EN(3)          => LOAD_EN3,
+    LOAD_EN(4)          => LOAD_EN4,
+    LOAD_EN(5)          => LOAD_EN5
     );
+
+  ---------------------------------------------------------------------------------------------------
+  -- emulated WIB timing TX back to the PTC, one LVDS pair per WIB slot
+  ---------------------------------------------------------------------------------------------------
+   OBUFDS_wib_tx0 : OBUFDS port map (I => WIB_TX(0), O => SYS_CMD_P0, OB => SYS_CMD_N0);
+   OBUFDS_wib_tx1 : OBUFDS port map (I => WIB_TX(1), O => SYS_CMD_P1, OB => SYS_CMD_N1);
+   OBUFDS_wib_tx2 : OBUFDS port map (I => WIB_TX(2), O => SYS_CMD_P2, OB => SYS_CMD_N2);
+   OBUFDS_wib_tx3 : OBUFDS port map (I => WIB_TX(3), O => SYS_CMD_P3, OB => SYS_CMD_N3);
+   OBUFDS_wib_tx4 : OBUFDS port map (I => WIB_TX(4), O => SYS_CMD_P4, OB => SYS_CMD_N4);
+   OBUFDS_wib_tx5 : OBUFDS port map (I => WIB_TX(5), O => SYS_CMD_P5, OB => SYS_CMD_N5);
     
   ---------------------------------------------------------------------------------------------------
   -- I2C passthtough for PL side I2C

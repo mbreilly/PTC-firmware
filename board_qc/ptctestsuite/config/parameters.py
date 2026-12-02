@@ -33,6 +33,13 @@ qc_load_enable_value = 0x316
 qc_load_off_value = 0x0
 load_settle_time = 1.0
 
+# QC board WIB emulation (qc_firmware/README.md, procedure 5.5.4)
+qc_timing_ctrl_addr = 0x80020004    # reg 1, bit 10 = endpoint reset
+qc_wib_sel_addr = 0x8002002c        # reg 11, emulated WIB slot 0-5
+qc_timing_status_addr = 0x80020104  # reg 65
+qc_timing_locked = 0x18000000
+qc_timing_lock_timeout = 3.0
+
 # GbE throughput test (procedure 4.4.6.2)
 throughput_test_mb = 1000
 throughput_min_mb_s = 12.5

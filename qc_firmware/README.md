@@ -54,10 +54,13 @@ Because the FPGA runs petalinux, you can use peek and poke to view its registers
 | 10              | [6:0]   | vp12_sync_en    |                                                          |            |         
 | 10              | [7]     | lvsync_en       |                                                          |            |         
 |                 |         |                 |                                                          |            |         
-| 11              | [5:0]   | MUX_SEL         | Select to U14 clock MUX and internal BP_IO DEMUX         |            |         
+| 11              | [2:0]   | WIB_SEL         | Emulated WIB slot 0-5: U14 clock MUX select (MUX_SEL), which SYS_CMD_Pn pair carries the endpoint TX, and which BP_IO line is pulled | slot |
 |                 |         |                 |                                                          |            |
-| 12              | [5:0]   | BP_OVR          | Overrides behavior of BP_IO, e.g. BP_OVR[1]=1 pulls down |            |         
-|                 |         |                 |                                                          |            | 
+| 12              | [5:0]   | BP_OVR          | Force BP_IO lines low (test only), e.g. BP_OVR[1]=1 pulls BP_IO1 down | override |
+|                 |         |                 |                                                          |            |
+| 13              | [5:0]   | LOAD_EN         | Level driven on LOAD_EN5..0 when bit 8 is set            |            |
+| 13              | [8]     | LOAD_EN_DRIVE   | 1 = drive LOAD_EN pins, 0 = tri-state (default, same as earlier firmware) |  |
+|                 |         |                 |                                                          |            |
 | 14              | [9]     | PWM_EN0         | Allows the PWM module to produce an output               | enable     |         
 | 14              | [8]     | PWM_RST0        | Sets the duty cycle to what is set in bits 5:3           | rst        |         
 | 14              | [7]     | PWM_INC0        | Increases the duty cycle by 12.5%                        | inc        |         
@@ -99,17 +102,59 @@ Because the FPGA runs petalinux, you can use peek and poke to view its registers
 | 19              | [6]     | PWM_DEC5        | Decreases the duty cycle by 12.5%                        | dec        |  
 | 19              | [5:3]   | PWM_DUTY5       | Sets the duty cycle to this value when reset is asserted | duty cycle |  
 | 19              | [2:0]   | PWM_DIV5        | Clock divider value                                      | clk divide |  
+|                 |         |                 |                                                          |            |  
+| 20              | [15:0]  | EP_ADDR         | Timing endpoint address (default 0, as used by `measure-delay 0`) |   |  
 
 # RO Register Map
-| reg no.         | bits    | name            | description                                              | 
-| --------------- | ------- | --------------- | -------------------------------------------------------- | 
-| 65               | [27:24] | timing_stat     |                                                          | 
-| 65               | [28]    | timing_lock     |                                                          | 
-|                 |         |                 |                                                          | 
-| 66               | [6:0]   | VP12_IV_ALERT   | low = alert                                              | 
-| 66               | [8]     | VP2V5_ALER      | low = alert                                              | 
-| 66               | [9]     | VP3V3_ALERT     | low = alert                                              | 
-|                 |         |                 |                                                          | 
-| 126              | [0]     | mmcm0_locked    | Test                                                     | 
-|                 |         |                 |                                                          | 
-| 127              | [31:0]  | 32'hdeadbeef    | Test                                                     | 
+RO register n is at 0x80020000 + 4n (reg 65 = 0x80020104). Unused bits read 0.
+
+| reg no.          | bits    | name            | description                                              |
+| ---------------- | ------- | --------------- | -------------------------------------------------------- |
+| 65               | [27:24] | timing_stat     | Endpoint status, 0x8 = ready                             |
+| 65               | [28]    | timing_lock     | 1 when status is 0x8. Locked reads 0x18000000            |
+|                  |         |                 |                                                          |
+| 66               | [0]     | VP12_IV_ALERT   | 1 = alert (pin is active low)                            |
+| 66               | [8]     | VP2V5_ALERT     | 1 = alert (pin is active low)                            |
+| 66               | [9]     | VP3V3_ALERT     | 1 = alert (pin is active low)                            |
+| 66               | [10]    | LOAD_IV_ALERT   | 1 = alert (pin is active low)                            |
+| 66               | [11]    | VP2V5_PG        | Power good pin level                                     |
+| 66               | [12]    | VP3V3_PG        | Power good pin level                                     |
+|                  |         |                 |                                                          |
+| 67               | [7:0]   | CRATE_ADDR      | Crate address read from the backplane (what the PTC drives) |
+| 67               | [8]     | crate_addr_en   | Copy of reg 0 [23]                                       |
+|                  |         |                 |                                                          |
+| 68               | [15:0]  | SOC_AUX_IO      | PTC SoC aux IO levels (read only, never driven)          |
+|                  |         |                 |                                                          |
+| 69               | [2:0]   | WIB_SEL         | Selected WIB slot                                        |
+| 69               | [4]     | ep_tx_dis       | 0 = endpoint transmitting                                |
+| 69               | [13:8]  | BP_IO           | Priority encode lines as driven, active low             |
+|                  |         |                 |                                                          |
+| 125              | [31:0]  | fw_id           | 0x5143xxxx ("QC" + version), 0x51430002 now              |
+| 126              | [0]     | mmcm0_locked    | Test                                                     |
+| 127              | [31:0]  | 32'hdeadbeef    | Test                                                     |
+
+## WIB emulation
+The QC board stands in for the 6 WIBs a PTC serves. For each WIB slot n:
+
+| What the PTC does                          | What the QC board does                                                         |
+| ------------------------------------------ | ------------------------------------------------------------------------------ |
+| Powers the WIB with 12V                     | Loads it: PWM register 14+n (0x316 then 0x216/0x226/0x236/0x23e, 0 = off)      |
+| Fans the timing stream out to the WIB       | U14 picks slot WIB_SEL (reg 11) into the one timing endpoint; lock in reg 65   |
+| Takes timing TX back from the WIB whose priority encode line is low | Sends the endpoint TX on SYS_CMD_P/N[WIB_SEL] and pulls BP_IO[WIB_SEL] low while transmitting |
+| Drives the crate address                    | Reads it back in reg 67                                                        |
+
+Only one slot is emulated at a time, so the timing tests step through the slots:
+
+    python3 scripts/test_scripts/qc_board_tests/wib_emulation.py lock all   # lock on slots 0-5
+    python3 scripts/test_scripts/qc_board_tests/wib_emulation.py select 0   # then run measure-delay 0
+
+The logic can be simulated without Vivado: `sim/run_wib_emulation_sim.sh` (Icarus Verilog,
+stubs for the Xilinx primitives and the endpoint).
+
+Open hardware questions (need the ptc4a_qc schematic):
+- SYS_CMD_P0..5/N0..5 are driven as LVDS outputs (WIB TX back to the PTC). Earlier
+  firmware declared them as inputs and left them unconnected. Confirm on the schematic
+  that these pairs go from the QC FPGA to the PTC, and whether SYS_CMD_P/N (H4/H3) is still used.
+- LOAD_EN polarity and what it gates. The pins stay tri-stated unless reg 13 [8] is set.
+- PWM register 14+n vs converter number: the procedure says converter 0 is 0x8002004c (reg 19),
+  i.e. the registers run backwards, while board_qc's `qc_load_base_addr + 4*n` assumes reg 14 = converter 0.
