@@ -321,9 +321,9 @@ after(r"""        \label{scanner}
         \label{aoi_screenshot}
     \end{figure}""")
 rep(r"202 & 24V @ 3A laboratory power supply and cable  &  24V for QC board, 12V for cooling fans \\",
-    r"202 & 24V power supply and cable (at Penn: Mean Well SE-450-24) & 24V for QC board. The 12V for the cooling fans comes from a second supply \\")
+    r"202 & 24V power supply and cable (at Penn: Mean Well SE-450-24, 24V 18.8A) & 24V for QC board. The 12V for the cooling fans comes from a second supply (at Penn: TDK-Lambda SWS150-12, 12V 12.5A) \\")
 rep(r"203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT) \\",
-    r"203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT). At Penn: TDK-Lambda \textcolor{red}{(model to confirm)} \\")
+    r"203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT). At Penn: Mean Well RSP-750-48 (48V, 15.7A) \\")
 rep(r"204 & Oscilloscope, at least 2 channels and probes, at least 100MHz bandwidth  &",
     r"204 & Oscilloscope, at least 2 channels and probes, at least 100MHz bandwidth (at Penn: Tektronix MSO4104) &")
 rep(r"205 & Digital volt meter (DVM)  &  For probing test points\\",
@@ -331,13 +331,17 @@ rep(r"205 & Digital volt meter (DVM)  &  For probing test points\\",
 rep(r"209 & GbE network switch & For connecting PTC and QC board to Linux machine  \\",
     r"209 & GbE network switch & For connecting PTC and QC board to Linux machine (at Penn: Netgear switch on the instrument shelf, TP-Link Omada switch on the bench) \\")
 rep(r"215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\",
-    r"""215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\
+    r"""215 & Microcontroller programming pod & Infineon XMC Link, for XMC-4300 \\
         \hline
         216 & Xilinx JTAG cable & For programming the timing master FPGA (4.2.2). At Penn: Digilent JTAG-HS3 \\
         \hline
         217 & Network power switch & Digital Loggers Web Power Switch Pro: switches the supplies from the Linux machine or a browser. Outlets at Penn: 24V QC board \#5, 12V fans \#8, 48V PTC \#4 \\
         \hline
-        218 & Spectrum analyzer (optional) & Agilent N9320B, for debugging noise and ripple; not needed for the procedure \\""")
+        218 & Spectrum analyzer (optional) & Agilent N9320B, for debugging noise and ripple; not needed for the procedure \\
+        \hline
+        219 & EtherCAT embedded PC & Beckhoff CX8110, on a DIN rail next to the 10/100 media converter (211) \textcolor{red}{(role in the EtherCAT test to confirm)} \\
+        \hline
+        220 & 24V DIN-rail supply for item 219 & Siemens SITOP PSU8200 (6EP3334-8SB00-0AY0, 24V 10A), fed through an Eaton FAZ-C5/1 circuit breaker \\""")
 after(r"""        \label{qc_test_stand_close}
     \end{figure}""", r"""
 

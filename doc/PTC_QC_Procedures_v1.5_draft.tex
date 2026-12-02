@@ -197,9 +197,9 @@ The QC board is the main test structure which PTC plugs into. All the associated
         \hline
         201 & QC test board &  Main test structure, with strain relief structure for cabling \\ 
         \hline
-        202 & 24V power supply and cable (at Penn: Mean Well SE-450-24) & 24V for QC board. The 12V for the cooling fans comes from a second supply \\ 
+        202 & 24V power supply and cable (at Penn: Mean Well SE-450-24, 24V 18.8A) & 24V for QC board. The 12V for the cooling fans comes from a second supply (at Penn: TDK-Lambda SWS150-12, 12V 12.5A) \\ 
         \hline
-        203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT). At Penn: TDK-Lambda \textcolor{red}{(model to confirm)} \\ 
+        203 & 48V @ 12.5A power supply  &  For PTC device under test (DUT). At Penn: Mean Well RSP-750-48 (48V, 15.7A) \\ 
         \hline
         204 & Oscilloscope, at least 2 channels and probes, at least 100MHz bandwidth (at Penn: Tektronix MSO4104) &  For probing QC board test points (and PTC test points if required for debugging) \\ 
         \hline
@@ -223,13 +223,17 @@ The QC board is the main test structure which PTC plugs into. All the associated
         \hline
         214 & SD card writer & For preparing bootable SD cards for PTC \\
         \hline
-        215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\
+        215 & Microcontroller programming pod & Infineon XMC Link, for XMC-4300 \\
         \hline
         216 & Xilinx JTAG cable & For programming the timing master FPGA (5.2.2). At Penn: Digilent JTAG-HS3 \\
         \hline
         217 & Network power switch & Digital Loggers Web Power Switch Pro: switches the supplies from the Linux machine or a browser. Outlets at Penn: 24V QC board \#5, 12V fans \#8, 48V PTC \#4 \\
         \hline
         218 & Spectrum analyzer (optional) & Agilent N9320B, for debugging noise and ripple; not needed for the procedure \\
+        \hline
+        219 & EtherCAT embedded PC & Beckhoff CX8110, on a DIN rail next to the 10/100 media converter (211) \textcolor{red}{(role in the EtherCAT test to confirm)} \\
+        \hline
+        220 & 24V DIN-rail supply for item 219 & Siemens SITOP PSU8200 (6EP3334-8SB00-0AY0, 24V 10A), fed through an Eaton FAZ-C5/1 circuit breaker \\
         \hline
     \end{tabularx}
     \caption{List of QC test stand components and their corresponding codes}
