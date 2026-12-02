@@ -339,7 +339,7 @@ rep(r"215 & Microcontroller programming pod & Infineon XMD Link, for XMC-4300 \\
         \hline
         218 & Spectrum analyzer (optional) & Agilent N9320B, for debugging noise and ripple; not needed for the procedure \\
         \hline
-        219 & EtherCAT embedded PC & Beckhoff CX8110, on a DIN rail next to the 10/100 media converter (211) \textcolor{red}{(role in the EtherCAT test to confirm)} \\
+        219 & EtherCAT embedded PC & Beckhoff CX8110, for the EtherCAT tests (5.5.3). On a DIN rail next to the 10/100 media converter (211) \\
         \hline
         220 & 24V DIN-rail supply for item 219 & Siemens SITOP PSU8200 (6EP3334-8SB00-0AY0, 24V 10A), fed through an Eaton FAZ-C5/1 circuit breaker \\""")
 after(r"""        \label{qc_test_stand_close}
