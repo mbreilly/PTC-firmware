@@ -29,7 +29,7 @@ def clean(s):
     return s
 
 
-PER_RUN = ["run", "photos", "prep", "power", "dcdc", "som", "load", "sensors", "addr", "mcu", "timing", "eth"]
+PER_RUN = ["run", "photos", "prep", "power", "dcdc", "som", "load", "sensors", "addr", "mcu", "timing", "wib", "eth"]
 NUM = r"(\d+(?:\.\d+)?)"
 
 
@@ -37,14 +37,14 @@ def expand(key, what, unit, src, gid):
     """-> list of row dicts; splits the rows that hold two readings, expands {n}."""
     k, w, u = clean(key), clean(what), clean(unit)
     if key == "prep_qc_board_power":
-        return [dict(key="prep_qc_board_voltage", what="QC board 24 V supply voltage (supply display)", unit="V, 23.5–24.5 (limit to confirm)", lo=23.5, hi=24.5),
-                dict(key="prep_qc_board_current", what="QC board 24 V supply current (supply display)", unit="mA, 350–450 (limit to confirm)", lo=350, hi=450),
+        return [dict(key="prep_qc_board_voltage", what="QC board 24 V supply voltage (DVM; the supply has no display)", unit="V, 23.5–24.5 (limit to confirm)", lo=23.5, hi=24.5),
+                dict(key="prep_qc_board_current", what="QC board 24 V supply current (DC current meter, item 221)", unit="mA, 350–450 (limit to confirm)", lo=350, hi=450),
                 dict(key="prep_amber_led", what="QC board amber LED blinking", unit="Yes/No")]
     if key == "gbe_ping":
         return [dict(key="gbe_ping_loss", what="Ping packet loss", unit="%, 0", lo=0, hi=0),
                 dict(key="gbe_ping_time", what="Ping average time", unit="ms")]
     ns = range(8) if "crate_addr" in key else range(6)
-    keys = [(k.replace("{n}", str(n)), w.replace(" n ", " %d " % n).replace("_n ", "_%d " % n).replace("switch n+1", "switch %d" % (n + 1)).replace("SWT1 position n+1", "SWT1 position %d" % (n + 1)).replace("ID n", "ID %d" % n).replace("(n = 0–7)", ""))
+    keys = [(k.replace("{n}", str(n)), w.replace(" n ", " %d " % n).replace("_n ", "_%d " % n).replace("switch n+1", "switch %d" % (n + 1)).replace("SWT1 position n+1", "SWT1 position %d" % (n + 1)).replace("ID n", "ID %d" % n).replace("(n = 0–7)", "").replace(" (n = 0–5)", ""))
             for n in ns] if "{n}" in k else [(k, w)]
     out = []
     for kk, ww in keys:
@@ -94,7 +94,7 @@ def rows_for_run():
 INFO = {"serial_number": "PTC011", "tester_name": "A. Tester", "test_location": "Penn HEP lab", "test_date / test_time": "2026-12-01 09:30",
         "run_number": 1, "run_type": "First test", "som_serial": "2412345678", "eeprom_serial": "0004A3B2C1D0", "ambient_temperature": 21.5,
         "tester_notes": "", "photo_front": "PTC011_front_2026-12-01.jpg", "photo_back": "PTC011_back_2026-12-01.jpg",
-        "not_correct": "none", "defects": "none", "boot_current": 150, "timing_rtt": 101, "timing": "0x8 (locked)", "qc_timing_lock": "0x18000000",
+        "not_correct": "none", "defects": "none", "boot_current": 150, "timing_rtt": 101, "timing": "0x8 (locked)", "prep_qc_firmware_id": "0x51430003",
         "gbe_ping_time": 0.4, "gbe_throughput": 38.2, "bare_power": 62}
 MID = {"prep_qc_board_voltage": 24.02, "prep_qc_board_current": 402, "vp12_local": 12.18, "load_25pct": 1.51, "load_50pct": 3.01,
        "load_75pct": 4.49, "load_100pct": 6.02, "ripple_full_load": 118, "ripple_switch_period": 1.05, "ripple": 12.17, "repeat_boots": 5, "ecat_lost_frames": 0,
@@ -113,6 +113,8 @@ def mock(r, serial):
         return MID.get(m.group(1) + "_" + (m.group(2) or "")[1:], MID.get(m.group(2)[1:] if m.group(2) else m.group(1)))
     if k in MID:
         return MID[k]
+    if k.startswith("qc_timing_lock_"):
+        return "0x18000000"
     return ""
 
 

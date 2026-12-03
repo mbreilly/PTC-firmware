@@ -72,16 +72,18 @@ GROUPS = [
     ("prep", "5.2.3", "Test stand checklist", [
         ("prep_cables_connected", "Cables plugged in with power off, strain relief holding them", "PASS/FAIL", "M"),
         ("prep_ptc_seated", "PTC seated in the guardrails, Samtec connectors flush", "PASS/FAIL", "M"),
-        ("prep_qc_board_power", "QC board 24\\,V supply: voltage and current from the supply display; "
-                                "amber LED blinking", "V and mA; \\textcolor{red}{23.5--24.5\\,V, 350--450\\,mA}", "M"),
+        ("prep_qc_board_power", "QC board 24\\,V supply: voltage on the DVM, current on the DC current meter "
+                                "(221; the supply has no display); amber LED blinking", "V and mA; \\textcolor{red}{23.5--24.5\\,V, 350--450\\,mA}", "M"),
         ("prep_qc_board_network", "QC board answers on the network (ssh)", "PASS/FAIL", "M"),
+        ("prep_qc_firmware_id", "QC board firmware ID (peek 0x800201f4)",
+         "hex; 0x5143xxxx \\textcolor{red}{(pending the WIB emulation build)}", "M"),
         ("prep_fans_on", "12\\,V fan supply on", "PASS/FAIL", "M"),
         ("prep_sd_card", "SD card clicked into the PTC", "PASS/FAIL", "M"),
         ("prep_jumpers", "JT9, JT10, JT11 at 2--3, no other jumpers", "PASS/FAIL", "M"),
         ("prep_dip_film_removed", "Film removed from SWT1 and SWT2", "PASS/FAIL", "M"),
     ]),
     ("power", "5.3", "Power up without the SoM", [
-        ("bare_power", "48\\,V supply current, no SoM", "mA, $\\leq 100$", "M"),
+        ("bare_power", "48\\,V current, no SoM, on the DC current meter (221)", "mA, $\\leq 100$", "M"),
         ("vp12_local", "VP12\\_LOCAL test point on the DVM", "V, 12.00--12.35", "M"),
         ("local_led_12v", "12V\\_LOCAL front panel LED on", "Yes/No", "M"),
     ]),
@@ -93,7 +95,7 @@ GROUPS = [
     ("som", "5.3.2", "SoM and boot", [
         ("som_serial", "SoM serial from its Data Matrix label", "10 digits", "M"),
         ("som_insertion", "SoM inserted without excess force, keying correct", "Yes/No", "M"),
-        ("boot_current", "48\\,V supply current a few seconds after power on", "mA, about 100--200 "
+        ("boot_current", "48\\,V current on the meter (221) a few seconds after power on", "mA, about 100--200 "
                          "\\textcolor{red}{(no limit yet)}", "M"),
         ("amber_led_blinking", "Amber LED on the SoM blinking", "Yes/No", "M"),
         ("12v_local_led_boot", "12V\\_LOCAL LED on", "Yes/No", "M"),
@@ -104,10 +106,10 @@ GROUPS = [
         ("ambient_temperature", "Room temperature", "\\textdegree C", "M"),
     ]),
     ("load", "5.4.1", "DC-DC load test (n = 0--5, 30 values)", [
-        ("load{n}\\_25pct", "Load current at 25\\% (0x216)", "A, 1.4--1.6", "M"),
-        ("load{n}\\_50pct", "Load current at 50\\% (0x226)", "A, 2.9--3.1", "M"),
-        ("load{n}\\_75pct", "Load current at 75\\% (0x236)", "A, 4.4--4.6", "M"),
-        ("load{n}\\_100pct", "Load current at about 100\\% (0x23e)", "A, 5.9--6.1", "M"),
+        ("load{n}\\_25pct", "Load current at 25\\% (0x216), PTC sensor 0x67+n", "A, 1.4--1.6", "M"),
+        ("load{n}\\_50pct", "Load current at 50\\% (0x226), PTC sensor 0x67+n", "A, 2.9--3.1", "M"),
+        ("load{n}\\_75pct", "Load current at 75\\% (0x236), PTC sensor 0x67+n", "A, 4.4--4.6", "M"),
+        ("load{n}\\_100pct", "Load current at about 100\\% (0x23e), PTC sensor 0x67+n", "A, 5.9--6.1", "M"),
         ("ripple{n}\\_full\\_load", "AC ripple at full load, RMS on the scope", "mV RMS, $\\leq 200$", "M"),
     ]),
     ("sensors", "5.5.1", "I2C sensor tests (each reading saved with its result)", [
@@ -125,6 +127,8 @@ GROUPS = [
     ]),
     ("addr", "5.5.2", "Addressing", [
         ("crate_addr_{n}", "SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7)", "Yes/No", "M"),
+        ("crate_addr_qc_readback", "QC board reads back the crate address the PTC drives (0x8002010c low byte = SWT2), "
+                                   "each switch", "PASS/FAIL \\textcolor{red}{(pending the WIB emulation build)}", "M"),
         ("eeprom", "EEPROM read; the ID goes in eeprom\\_serial", "PASS/FAIL", "A"),
     ]),
     ("mcu", "5.5.3", "Microcontroller and EtherCAT", [
@@ -139,9 +143,18 @@ GROUPS = [
         ("timing", "PTC timing status register after the endpoint reset", "hex; status 0x8, locked", "M"),
         ("timing_link_led", "Timing LINK LED on", "Yes/No", "M"),
         ("timing_rx_led", "RX LED on", "Yes/No", "M"),
-        ("qc_timing_lock", "QC board timing status register, channel 0", "hex; 0x18000000", "M"),
-        ("timing_rtt", "Round trip time", "clock ticks, about 100 \\textcolor{red}{(no limit yet)}", "M"),
+        ("qc_timing_lock_{n}", "QC board timing status, emulated WIB slot n (n = 0--5)",
+         "hex; 0x18000000 \\textcolor{red}{(slots 1 to 5 pending the WIB emulation build)}", "M"),
+        ("timing_rtt", "Round trip time, through the slot selected on the QC board", "clock ticks, about 100 \\textcolor{red}{(no limit yet)}", "M"),
         ("timing_tx_led", "TX LED lit during the round trip test", "Yes/No", "M"),
+    ]),
+    ("wib", "5.5.4", "WIB emulation checks (pending the WIB emulation build)", [
+        ("priority_line_{n}", "Priority line n alone low: PTC timing status register as in the table (n = 0--5)",
+         "PASS/FAIL", "M"),
+        ("priority_highest_wins", "Two lines low at once: the higher slot is selected", "PASS/FAIL", "M"),
+        ("wib_i2c", "PTC finds the six emulated WIBs at 0x38--0x3D on I2C bus 2; register 6 reads 0xBE",
+         "PASS/FAIL", "M"),
+        ("wib_i2c_crate_slot", "Register 4 of each emulated WIB gives the crate address and its slot", "PASS/FAIL", "M"),
     ]),
     ("eth", "5.5.5", "Ethernet", [
         ("gbe_link_led", "GbE LINK LED on", "Yes/No", "M"),

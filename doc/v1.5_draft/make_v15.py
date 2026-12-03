@@ -509,5 +509,120 @@ t = "\n".join(l if l.startswith("v1.") or "datarec" in l or r"\texttt{" in l and
               for l in t.split("\n"))
 assert "4.1.3 front" not in t
 
+# ---- review of 2026-12-03 (Mike approved all 13 changes) ----------------------------------------------
+# what we learned since 2026-12-01: bench supplies have no meters, WIB emulation QC firmware (PR #4),
+# alert_assert.py runs on the PTC, serial format confirmed, production ODB++/BOM still missing,
+# EtherCAT master may be the CX8110, no Fermilab account yet.
+R = r"\textcolor{red}"
+rep(r"v1.5 & 2026-12-01 & Penn PTC production & DRAFT.", r"v1.5 & 2026-12-03 & Penn PTC production & DRAFT.")
+rep(r"Open items in \textcolor{red}{red}. Not approved. \\",
+    r"Updated 2026-12-03: current meter for the 48\,V and 24\,V supplies, WIB emulation checks (pending the new QC firmware), alert test on the PTC, open items for the production design files, the EtherCAT master and the HWDB account. Open items in \textcolor{red}{red}. Not approved. \\")
+# 1-2: neither Mean Well supply has a display -> DC current meter
+rep(r"24V for QC board. The 12V for the cooling fans",
+    r"24V for QC board. The supply has no display: read its voltage with the DVM (205) and its current with the DC current meter (221). The 12V for the cooling fans")
+rep(r"For PTC device under test (DUT). At Penn: Mean Well RSP-750-48 (48V, 15.7A) \\",
+    r"For PTC device under test (DUT). At Penn: Mean Well RSP-750-48 (48V, 15.7A). It has no display: the PTC current is read on the DC current meter (221) \\")
+rep(r"""        220 & 24V DIN-rail supply for item 219 & Siemens SITOP PSU8200 (6EP3334-8SB00-0AY0, 24V 10A), fed through an Eaton FAZ-C5/1 circuit breaker \\
+        \hline
+""", r"""        220 & 24V DIN-rail supply for item 219 & Siemens SITOP PSU8200 (6EP3334-8SB00-0AY0, 24V 10A), fed through an Eaton FAZ-C5/1 circuit breaker \\
+        \hline
+        221 & DC current meter & Inline DC ammeter, or DC clamp meter with mA resolution, on the 48V line to the PTC (5.3, 5.3.2) and the 24V line to the QC board (5.2.3), because neither supply (202, 203) has a display. """ + R + r"""{Open: model to be chosen; needs to resolve 10\,mA up to 16\,A.} \\
+        \hline
+""")
+rep(r"record the voltage and current shown on the supply's display.",
+    r"record the voltage (DVM, 205, at the QC board supply input) and the current (DC current meter, 221).")
+rep(r"The PTC without SoM installed should consume less than 100mA.",
+    r"The PTC without SoM installed should consume less than 100mA, read on the DC current meter (221).")
+rep(r"record the current a few seconds after power on \textcolor{red}{(no limit set yet)}",
+    r"record the current on the DC current meter (221) a few seconds after power on \textcolor{red}{(no limit set yet)}")
+# 3: fans have their own supply
+rep(r"Turn on the 12V to the QC board heatsink fans (this is CH2 on the lab supply).",
+    r"Turn on the 12V to the QC board heatsink fans. They have their own supply (202; at Penn the TDK-Lambda SWS150-12 on outlet \#8 of the network power switch).")
+# 1 (load test): read the 12 V load current from the PTC sensor, 48 V meter only as a cross-check
+rep(r"""\item \textbf{Measure current draw} The DUT should be drawing approximately 1.5A. Confirm on the 48V power supply that the current consumption has increased by 500mA (Note that the current consumption of 2A at 12V is equivalent to 500mA at 48V. There is some inefficiency in the converter -- the load side current will be measured more accurately with I2C sensors in the next section.) Record the load current.""",
+    r"""\item \textbf{Measure current draw} Read the 12V load current of the converter from its PTC current sensor (0x67 for converter 0, 0x67+n for converter n; for example in the output of \texttt{ecat\_test1b.py}, Section~\ref{section:i2c_tests}) and record it. It should be about 1.5A. As a cross-check, the 48V current on the DC current meter (221) rises by roughly 0.4--0.5A (1.5A at 12V is 0.375A at 48V, plus the converter losses).""")
+rep(r"Confirm the corresponding current draws are 3A, 5.5A, and 6A, and record each.",
+    r"Confirm the corresponding current draws are 3A, 5.5A, and 6A, and record each. " + R + r"{To confirm: the 75\% value. In proportion to 1.5A at 25\% it would be 4.5A, the limit used in the Data to record box; v1.4 says 5.5A.}")
+# 7: turning a load off is known now
+rep(R + r"{To confirm: which QC board sensor mux (0x70--0x75) belongs to which converter and whether it is reversed like these registers, and the value that turns a load off (0x0 assumed).}",
+    r"Writing \texttt{0x0} to a converter's register turns its load off. With the WIB emulation QC firmware, LOAD\_EN is a second off switch for all six loads: the gate drivers are enabled by a pull-up, so the loads are on by default; \texttt{poke 0x80020034 0x100} turns all six off and \texttt{poke 0x80020034 0x0} gives them back to the pull-up. " + R + r"{To confirm: which QC board sensor mux (0x70--0x75) belongs to which converter, and whether it is reversed like these registers.}")
+# 4: alert test runs on the PTC, ptc_board_tests version
+rep(r"""                \item ALARM. From the QC\_DEV branch of the github repository, run the \\ 
+                \verb|qc_firmware\scripts\test_scripts\qc_board_tests\alert_assert.py| script. This will go through each sensor,""",
+    r"""                \item ALARM. On the PTC (logged in as root; not on the Linux machine), run \\ 
+                \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/alert_assert.py| from the QC\_DEV branch of the github repository (the \verb|qc_board_tests| copy is for the QC board's own sensors). It uses the PTC's I2C bus 0. It will go through each sensor,""")
+rep(r"\textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled).}",
+    r"\textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled). To fix in the script: its sensor list skips 0x6c (WIB 5) and 0x6f (3.3V), so those two alerts are not tested yet; until it is fixed, record them as not tested.}")
+rep(r"""        \item \textbf{EEPROM R/W Test}. From the QC\_DEV branch of the github repository, run the \\ 
+        \verb|qc_firmware\scripts\test_scripts\eeprom.py| script.""",
+    r"""        \item \textbf{EEPROM R/W Test}. On the PTC, run \\ 
+        \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/eeprom.py| from the QC\_DEV branch of the github repository.""")
+# 5: script name
+rep(r"\texttt{python3 ecat\_test\_1b.py [filename].txt}", r"\texttt{python3 ecat\_test1b.py [filename].txt}")
+# 6: serial format confirmed
+rep(r" \textcolor{red}{(Open: the serial format, e.g.\ PTC001, is not yet formally confirmed.)}",
+    r" The serial format is PTC followed by three digits, for example PTC001.")
+# 8: AOI design files are not the production ones yet
+rep(r"It places every part from the PTC final design files (ODB++, design ptc4a\_v1j) onto those photos,",
+    r"It places every part from the PTC design files (ODB++ and BOM) onto those photos,")
+rep(r"and every check is kept in its database under the board serial.",
+    r"and every check is kept in its database under the board serial. " + R + r"{Open: the production ODB++ and BOM have not been received. Until they are, the checks use design ptc4a\_v1j with the preproduction BOM, so parts that differ in production may be flagged or missed; load the production files and check the reference board again when they arrive.}")
+rep(r"Use the board's assembly drawing (or ODB++ design) and BOM to find every polarised part.",
+    r"Use the board's assembly drawing (or ODB++ design) and the production BOM to find every polarised part (" + R + r"{until the production files arrive, ptc4a\_v1j and the preproduction BOM}).")
+# 11: QC firmware ID
+rep(r"\item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board.",
+    r"\item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board. Once the QC board is up, \texttt{peek 0x800201f4} on it reads the firmware ID: \texttt{0x5143xxxx} for the WIB emulation firmware (\texttt{0x51430003} for its first version); record it. " + R + r"{Pending: the WIB emulation firmware (ptc-firmware PR \#4) has not been built and bench tested yet; the current QC firmware has no ID register.}")
+# 9: timing lock on all six emulated WIB slots
+rep(r"\item Timing lock on QC board (\texttt{\textcolor{red}{NOTE:}} Only for ch0; add steps for ch1-5.)",
+    r"\item Timing lock on QC board, for each emulated WIB slot n = 0--5. Select the slot with \texttt{poke 0x8002002c n} (it picks the PTC timing output n), then reset the endpoint and read its status as below. \texttt{python3 wib\_emulation.py lock all} on the QC board does all six slots and prints PASS or FAIL for each. A slot that stays at \texttt{0x0n000000} has no timing on that backplane pair. " + R + r"{Pending the WIB emulation QC firmware; until then only slot 0 is checked.}")
+rep(r"""                \item To measure round trip time, run the following sequence of commands:""",
+    r"""                \item Select the slot the timing returns through on the QC board (\texttt{poke 0x8002002c 0x2}, or \texttt{python3 wib\_emulation.py select 2}). Only that slot transmits back, and its priority line is low while it does. To measure round trip time, run the following sequence of commands:""")
+# 10: priority encoder and WIB I2C, new checks with the WIB emulation firmware
+rep(r"""                \item Front panel TX LED. The LED will temporarily illuminate when the RTT test is conducted. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+    \end{enumerate}    
+""", r"""                \item Front panel TX LED. The LED will temporarily illuminate when the RTT test is conducted. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+            \end{enumerate}
+        \item \textbf{Priority Encoder} (no timing master needed). """ + R + r"""{Pending the WIB emulation QC firmware.} The PTC takes the timing back from the highest slot whose priority line is low. On the QC board, turn on its priority line driver and crate address buffer with \texttt{poke 0x80020000 0x00810000}. Then pull one line low at a time and read the PTC timing status register:
+\begin{verbatim}
+root@qc:~# poke 0x80020030 0x00000001     # line 0 low
+root@ptc:~# peek 0x80020104               # expect 0x18073e00
+   line 1 (0x02): 0x18063d00    line 2 (0x04): 0x18053b00
+   line 3 (0x08): 0x18043700    line 4 (0x10): 0x18032f00
+   line 5 (0x20): 0x18021f00
+root@qc:~# poke 0x80020030 0x00000012     # lines 1 and 4 low
+root@ptc:~# peek 0x80020104               # expect 0x18032d00 (slot 4 wins)
+root@qc:~# poke 0x80020030 0x00000021     # lines 0 and 5 low
+root@ptc:~# peek 0x80020104               # expect 0x18021e00 (slot 5 wins)
+root@qc:~# poke 0x80020030 0x00000000     # all lines released
+\end{verbatim}
+        The top byte (0x18) assumes the PTC is locked (RX test above). A line stuck or swapped with its neighbour shows as a wrong value. \texttt{python3 wib\_emulation.py priority 2} on the QC board runs the case where another slot wins. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL for each line and for the highest slot winning}}.
+        \item \textbf{WIB I2C} """ + R + r"""{Pending the WIB emulation QC firmware.} The QC board answers as the six WIBs at I2C addresses 0x38--0x3D, with the WIB register map:
+\begin{verbatim}
+root@ptc:~# poke 0x80020000 0x201     # turn on the PTC's WIB I2C buffer
+root@qc:~#  poke 0x80020054 0x1       # turn on the emulated WIBs
+root@ptc:~# i2cdetect -y -r 2         # 38 39 3a 3b 3c 3d must appear
+root@ptc:~# i2cget -y 2 0x3a 0x06     # expect 0xbe
+root@ptc:~# i2cget -y 2 0x38 0x04     # {crate address bits 4-0, slot}
+\end{verbatim}
+        Register 4 of the WIB at 0x38+n holds the low five bits of the crate address and slot n (with crate address 0xA5: 0x28 to 0x2d for slots 0 to 5). \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+    \end{enumerate}    
+""")
+rep(box("timing") + "\n", box("timing") + "\n\n" + box("wib") + "\n")
+# crate address read back on the QC board
+rep(r"""                \item Ensure the corresponding crate address ID is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.""",
+    r"""                \item Ensure the corresponding crate address ID is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item With the WIB emulation QC firmware, also read \texttt{peek 0x8002010c} on the QC board after each switch: bit 8 shows its crate address buffer is on, and the low byte is the crate address the PTC drives, which must match SWT2. """ + R + r"""{Pending the WIB emulation QC firmware.} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.""")
+# 12: EtherCAT master
+rep(r"210 & Windows machine  & For running Beckhoff TwinCAT (EtherCAT software) \\",
+    r"210 & Windows machine  & For running Beckhoff TwinCAT (EtherCAT software). " + R + r"{Open: the Beckhoff CX8110 (219) may be the TwinCAT master instead; to decide, with its IP / AMS Net ID, port and TwinCAT project.} \\")
+rep(r"11 & 5.5.3 microcontroller and EtherCAT (moved to the end, since it is done from the Windows machine).\\",
+    r"11 & 5.5.3 microcontroller and EtherCAT (moved to the end, since it is done from the Windows machine or the CX8110).\\")
+rep(r"These steps are done from the Windows machine, so they are done last in the board run (Section~\ref{section:order}).",
+    r"These steps are done from the Windows machine, so they are done last in the board run (Section~\ref{section:order}). " + R + r"{Open: if the Beckhoff CX8110 (219) becomes the EtherCAT master, these steps and the ESI file location change; the newer TwinCAT project, the CX8110's IP / AMS Net ID and the port it uses are still to be given.}")
+# 13: no Fermilab account yet
+rep(r"Follow the printed instructions to log in with your Fermilab Services account.",
+    r"Follow the printed instructions to log in with your Fermilab Services account. " + R + r"{Open: nobody at Penn has a Fermilab Services account yet. Until one is set up the suite cannot upload; keep every record and the photos and upload them later (Section~\ref{section:dut_setup}).}")
+
 open(dst, "w").write(t)
 print("ok", dst, len(t))
