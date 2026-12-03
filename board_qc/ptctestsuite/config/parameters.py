@@ -26,7 +26,9 @@ ptc_password = 'root'
 # QC board load control (procedure 4.4.1). Converter n uses qc_load_base_addr + 4*n
 qc_user = 'root'
 qc_password = ''
-qc_load_base_addr = 0x80020038
+# Converter n is at qc_load_base_addr - 4*n: the registers run backwards (procedure 5.4.1,
+# and the QC board netlist: PWM5 = reg 19 drives load PTC_LOAD1, PWM0 = reg 14 drives PTC_LOAD6)
+qc_load_base_addr = 0x8002004c
 # written before each load value, as in the procedure (poke 0x316 then 0x2xx)
 qc_load_enable_value = 0x316
 # TODO confirm the value that turns the load off
@@ -39,6 +41,7 @@ qc_wib_sel_addr = 0x8002002c        # reg 11, emulated WIB slot 0-5
 qc_timing_status_addr = 0x80020104  # reg 65
 qc_timing_locked = 0x18000000
 qc_timing_lock_timeout = 3.0
+qc_level_shift_addr = 0x80020000  # reg 0, [16] BP_IO driver on, [23] crate address buffer on
 
 # GbE throughput test (procedure 4.4.6.2)
 throughput_test_mb = 1000

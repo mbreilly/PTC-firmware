@@ -85,6 +85,8 @@ class qc_board_handler:
         Returns:
             (locked, reg 65 value or None if it could not be read)
         """
+        level = await self.peek(parameters.qc_level_shift_addr) or 0
+        await self.poke(parameters.qc_level_shift_addr, level | (1 << 16) | (1 << 23))
         if not await self.poke(parameters.qc_wib_sel_addr, slot):
             return False, None
         ctrl = await self.peek(parameters.qc_timing_ctrl_addr) or 0
@@ -109,7 +111,7 @@ class qc_board_handler:
         Returns:
             bool: True if the register writes succeeded
         """
-        addr = parameters.qc_load_base_addr + 4 * converter
+        addr = parameters.qc_load_base_addr - 4 * converter
         # procedure writes 0x316 first, then the load value
         if not await self.poke(addr, parameters.qc_load_enable_value):
             return False
@@ -118,7 +120,7 @@ class qc_board_handler:
         return ok
 
     async def load_off(self, converter: int) -> bool:
-        addr = parameters.qc_load_base_addr + 4 * converter
+        addr = parameters.qc_load_base_addr - 4 * converter
         return await self.poke(addr, parameters.qc_load_off_value)
 
     # have decided to use context managers instead to avoid not closing the SSH

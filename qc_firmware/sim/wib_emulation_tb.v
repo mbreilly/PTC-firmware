@@ -15,7 +15,15 @@ module wib_emulation_tb;
     wire [5:0]  wib_tx, bp_io, pwm, load_en;
     wire [7:0]  crate_addr;
     wire [15:0] soc_aux;
-    wire sys_cmd, aux_clk, timing_good, bp_io_oe, crate_addr_oe, en_3v3, en_2v5;
+    wire sys_cmd, aux_clk, timing_good, bp_io_oe, crate_addr_oe, en_3v3, en_2v5, qc_en;
+
+    // PTC's WIB I2C bus: open drain with pull-ups, driven by the I2C master tasks below
+    reg  m_scl_low = 0, m_sda_low = 0;
+    wire i2c_scl, i2c_sda;
+    assign (weak1, strong0) i2c_scl = 1'b1;
+    assign (weak1, strong0) i2c_sda = 1'b1;
+    assign i2c_scl = m_scl_low ? 1'b0 : 1'bz;
+    assign i2c_sda = m_sda_low ? 1'b0 : 1'bz;
 
     reg  [7:0]  crate_drive = 8'hz;
     reg  [15:0] aux_drive   = 16'hz;
@@ -27,6 +35,7 @@ module wib_emulation_tb;
         .SYS_CMD(sys_cmd), .SOC_AUX_CLK(aux_clk), .MUX_CLK(mux_clk), .MUX_SEL(mux_sel),
         .WIB_TX(wib_tx), .TIMING_GOOD(timing_good), .BP_IO(bp_io), .BP_IO_OE(bp_io_oe),
         .CRATE_ADDR(crate_addr), .CRATE_ADDR_OE(crate_addr_oe), .SOC_AUX_IO(soc_aux),
+        .I2C_SCL(i2c_scl), .I2C_SDA(i2c_sda), .QC_EN(qc_en),
         .EN_3V3(en_3v3), .EN_2V5(en_2v5),
         .VP2V5_ALERT(vp25_alert), .VP3V3_ALERT(vp33_alert), .VP2V5_PG(vp25_pg), .VP3V3_PG(vp33_pg),
         .VP12_IV_ALERT(vp12_alert), .LOAD_IV_ALERT(load_alert),
@@ -67,11 +76,34 @@ module wib_emulation_tb;
         end
     endtask
 
+    // --- I2C master, 400 kHz ---
+    localparam Q = 625;   // quarter bit, ns
+    task i2c_start; begin m_sda_low = 0; m_scl_low = 0; #Q; m_sda_low = 1; #Q; m_scl_low = 1; #Q; end endtask
+    task i2c_stop;  begin m_sda_low = 1; #Q; m_scl_low = 0; #Q; m_sda_low = 0; #Q; end endtask
+    task i2c_bit_out(input b); begin m_sda_low = ~b; #Q; m_scl_low = 0; #(2*Q); m_scl_low = 1; #Q; end endtask
+    task i2c_bit_in(output b); begin m_sda_low = 0; #Q; m_scl_low = 0; #Q; b = i2c_sda; #Q; m_scl_low = 1; #Q; end endtask
+    task i2c_wr(input [7:0] d, output ack);
+        integer j; reg b;
+        begin
+            for (j = 7; j >= 0; j = j - 1) i2c_bit_out(d[j]);
+            i2c_bit_in(b); ack = ~b;
+        end
+    endtask
+    task i2c_rd(input last, output [7:0] d);
+        integer j; reg b;
+        begin
+            for (j = 7; j >= 0; j = j - 1) begin i2c_bit_in(b); d[j] = b; end
+            i2c_bit_out(last);   // NACK on the last byte
+        end
+    endtask
+    reg a1, a2, a3;
+    reg [7:0] d0, d1, d2, d3;
+
     integer n, k, ok;
     initial begin
         repeat (5) @(posedge clk);
 
-        check(peek(125) == 32'h51430002, "reg 125 reads the QC firmware ID 0x51430002");
+        check(peek(125) == 32'h51430003, "reg 125 reads the QC firmware ID 0x51430003");
         check(peek(127) == 32'hdeadbeef, "reg 127 still reads 0xdeadbeef");
         check(load_en === 6'bzzzzzz,      "LOAD_EN tri-stated by default (as in earlier firmware)");
         check(bp_io == 6'b111111,         "priority encode lines idle high");
@@ -125,6 +157,31 @@ module wib_emulation_tb;
         check(peek(67) == 32'ha5,   "reg 67 reads the crate address the PTC drives");
         check(peek(68) == 32'h1234, "reg 68 reads the PTC SoC aux IO");
         crate_drive = 8'hz; aux_drive = 16'hz;
+
+        // --- WIB I2C configuration slaves (0x38 | slot) ---
+        crate_drive = 8'ha5;
+        i2c_start; i2c_wr({7'h38, 1'b0}, a1); i2c_stop;
+        check(!a1 && qc_en == 0, "WIB I2C slaves silent while reg 21 [0] is clear");
+        poke(21, 1);
+        check(qc_en == 1, "reg 21 [0] drives QC_EN");
+        i2c_start; i2c_wr({7'h3a, 1'b0}, a1); i2c_wr(8'h00, a2); i2c_wr(8'h03, a3); i2c_stop;
+        check(a1 && a2 && a3, "slot 2 (0x3A) acks a write of reg 0 = 0x03");
+        i2c_start; i2c_wr({7'h3a, 1'b0}, a1); i2c_wr(8'h00, a2);
+        i2c_start; i2c_wr({7'h3a, 1'b1}, a3); i2c_rd(1, d0); i2c_stop;
+        check(a1 && a2 && a3 && d0 == 8'h03, "slot 2 reads back reg 0 = 0x03");
+        i2c_start; i2c_wr({7'h39, 1'b0}, a1); i2c_wr(8'h00, a2);
+        i2c_start; i2c_wr({7'h39, 1'b1}, a3); i2c_rd(1, d0); i2c_stop;
+        check(d0 == 8'h00, "slot 1 has its own reg 0 (still 0)");
+        i2c_start; i2c_wr({7'h3b, 1'b0}, a1); i2c_wr(8'h04, a2);
+        i2c_start; i2c_wr({7'h3b, 1'b1}, a3); i2c_rd(0, d0); i2c_rd(0, d1); i2c_rd(0, d2); i2c_rd(1, d3); i2c_stop;
+        $display("      slot 3 regs 4-7: %h %h %h %h", d0, d1, d2, d3);
+        check(d0 == {5'h05, 3'd3} && d1 == 8'he5, "slot 3 reports crate address 0xA5 and slot 3 (regs 4, 5)");
+        check(d2 == 8'hbe && d3 == 8'hba, "regs 6, 7 read 0xBE 0xBA as on a WIB");
+        i2c_start; i2c_wr({7'h3e, 1'b0}, a1); i2c_stop;
+        check(!a1, "no answer at 0x3E (only 6 slots)");
+        check(peek(70) == {8'd0, 8'h03, 5'd0, 3'd3, 8'd7}, "reg 70 counts 7 address matches, last slot 3, last reg 0 write 0x03");
+        poke(21, 0);
+        crate_drive = 8'hz;
 
         // --- alerts and power good ---
         check(peek(66) == 32'h0800, "reg 66 quiet: no alerts, 2.5V PG high");

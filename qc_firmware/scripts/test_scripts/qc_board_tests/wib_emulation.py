@@ -11,6 +11,10 @@ priority encode line back to the PTC). See qc_firmware/README.md.
     python3 wib_emulation.py lock 3          # timing lock on slot 3 only
     python3 wib_emulation.py select 2        # leave slot 2 selected, e.g. for the round trip test
     python3 wib_emulation.py crate           # crate address the PTC drives onto the backplane
+    python3 wib_emulation.py i2c on|off      # answer as WIB I2C slaves 0x38-0x3D on the PTC's WIB I2C bus
+
+With `i2c on`, the PTC can read each emulated WIB, as it would a real one:
+    i2cget -y <wib bus> 0x38 6   ->  0xbe   (0x38 + slot; reg 4 = crate[4:0]<<3 | slot)
 
 `lock` exits with 1 if any slot fails, so it can be called from the test suite.
 """
@@ -20,10 +24,13 @@ import sys
 import time
 
 BASE = 0x80020000
+REG_LEVEL_SHIFT = 0          # [16] enable BP_IO driver U11, [23] enable crate address buffer U10
 REG_TIMING_CTRL = 1          # [10] ep_srst, [11] ep_clk_sel, [17] mmcm0_rst_n
 REG_WIB_SEL = 11             # [2:0] emulated WIB slot
 REG_BP_OVR = 12
 REG_EP_ADDR = 20
+REG_WIB_I2C = 21             # [0] QC_EN + WIB I2C slaves
+REG_WIB_I2C_STATUS = 70
 REG_TIMING_STATUS = 65       # [28] lock, [27:24] endpoint status
 REG_ALERTS = 66
 REG_CRATE_ADDR = 67
@@ -31,6 +38,8 @@ REG_WIB_STATUS = 69
 REG_FW_ID = 125
 
 EP_SRST = 1 << 10
+BP_IO_EN = 1 << 16
+CRATE_ADDR_EN = 1 << 23
 LOCKED = 0x18000000          # value the procedure expects in reg 65
 LOCK_TIMEOUT_S = 3.0
 WIB_SLOTS = range(6)
@@ -58,7 +67,13 @@ def firmware_ok() -> bool:
     return True
 
 
+def enable_buffers() -> None:
+    """Turn on the BP_IO driver and the crate address buffer (off at power up)."""
+    poke(REG_LEVEL_SHIFT, peek(REG_LEVEL_SHIFT) | BP_IO_EN | CRATE_ADDR_EN)
+
+
 def select(slot: int) -> None:
+    enable_buffers()
     poke(REG_WIB_SEL, slot)
 
 
@@ -100,11 +115,14 @@ def cmd_status() -> int:
     print(f"alerts        reg 66 = {alerts:#06x}  12V IV {alerts & 1}  2.5V {alerts >> 8 & 1}"
           f"  3.3V {alerts >> 9 & 1}  load IV {alerts >> 10 & 1}  (1 = alert)")
     print(f"crate address {crate & 0xFF:#04x} ({crate & 0xFF:08b})")
+    i2c = peek(REG_WIB_I2C_STATUS)
+    print(f"WIB I2C       {'on' if peek(REG_WIB_I2C) & 1 else 'off'}, {i2c & 0xFF} transactions answered,"
+          f" last slot {(i2c >> 8) & 7}, last reg 0 write {(i2c >> 16) & 0xFF:#04x}")
     return 0
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or argv[1] not in ("status", "lock", "select", "crate"):
+    if len(argv) < 2 or argv[1] not in ("status", "lock", "select", "crate", "i2c"):
         print(__doc__)
         return 2
     if not firmware_ok():
@@ -117,6 +135,13 @@ def main(argv: list[str]) -> int:
         select(int(argv[2]))
         print(f"WIB slot {int(argv[2])} selected")
         return 0
+    if argv[1] == "i2c":
+        on = len(argv) > 2 and argv[2] == "on"
+        poke(REG_WIB_I2C, 1 if on else 0)
+        print(f"WIB I2C slaves 0x38-0x3D {'on' if on else 'off'}")
+        return 0
+    enable_buffers()
+    time.sleep(0.01)
     crate = peek(REG_CRATE_ADDR) & 0xFF
     print(f"crate address {crate:#04x} ({crate:08b})")
     return 0

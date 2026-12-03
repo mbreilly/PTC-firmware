@@ -186,7 +186,7 @@ entity Mercury_XU5_PE1 is
     MUX_CLK_IN_P                    : in      std_logic;
     MUX_CLK_IN_N                    : in      std_logic;
     
-    I2C_SCL                         : out     std_logic;
+    I2C_SCL                         : in      std_logic;
     I2C_SDA                         : inout   std_logic;
     QC_EN                           : out     std_logic;
     --BP_IO               : in    std_logic_vector(5 downto 0);
@@ -517,6 +517,9 @@ architecture rtl of Mercury_XU5_PE1 is
       BP_IO_OE            : inout std_logic;
       CRATE_ADDR          : inout std_logic_vector(7 downto 0);
       CRATE_ADDR_OE       : out   std_logic;
+      I2C_SCL             : in    std_logic;
+      I2C_SDA             : inout std_logic;
+      QC_EN               : out   std_logic;
       SOC_AUX_IO          : inout std_logic_vector(15 downto 0);
       EN_3V3              : out   std_logic;
       EN_2V5              : out   std_logic;
@@ -738,6 +741,9 @@ begin
     CRATE_ADDR(6)       => CRATE_ADDR6,
     CRATE_ADDR(7)       => CRATE_ADDR7,
     CRATE_ADDR_OE       => CRATE_ADDR_OE,
+    I2C_SCL             => I2C_SCL,
+    I2C_SDA             => I2C_SDA,
+    QC_EN               => QC_EN,
     SOC_AUX_IO(0)       => SOC_AUX_IO0,
     SOC_AUX_IO(1)       => SOC_AUX_IO1,
     SOC_AUX_IO(2)       => SOC_AUX_IO2,

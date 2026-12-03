@@ -31,8 +31,13 @@ module top_RTL(
     output [5:0]        BP_IO,          // WIB priority encode lines to the PTC, active low
     inout               BP_IO_OE,       // level translator enable (N)
 
-    inout [7:0]         CRATE_ADDR,     // backplane crate address from the PTC
-    output              CRATE_ADDR_OE,  // level translator enable (N)
+    inout [7:0]         CRATE_ADDR,     // crate address from the PTC (U10 is fixed PTC -> FPGA, never driven)
+    output              CRATE_ADDR_OE,  // U10 enable, active low (10k pull-up on the board)
+
+    // PTC's I2C bus to the WIBs (BP.WIB_SCL/SDA through U12, enabled by QC_EN)
+    input               I2C_SCL,
+    inout               I2C_SDA,
+    output              QC_EN,
 
     inout [15:0]        SOC_AUX_IO,     // PTC SoC aux IO, read back only
 
@@ -52,10 +57,11 @@ module top_RTL(
     );
 
     // *** R/W register map (reg n is at 0x80020000 + 4*n) ***
-    // Reg 0, level translator control
+    // Reg 0, level translator control: [16] enable U11 (BP_IO to the PTC),
+    // [23] enable U10 (crate address from the PTC). Both translators are off at
+    // power up (pull-ups on their OE pins) until these bits are set.
     wire        bp_io_en        = reg_rw_in[ 0*32 + 16];
     wire        crate_addr_en   = reg_rw_in[ 0*32 + 23];
-    wire [7:0]  crate_addr_out  = reg_rw_in[ 0*32 + 24 +: 8];
 
     // Reg 1, timing control
     wire        ep_srst         = reg_rw_in[ 1*32 + 10];
@@ -77,6 +83,10 @@ module top_RTL(
     // pins tri-stated, as in earlier firmware, so the board's own pulls decide)
     wire [5:0]  load_en_val     = reg_rw_in[13*32 +: 6];
     wire        load_en_drive   = reg_rw_in[13*32 + 8];
+
+    // Reg 21, WIB I2C emulation: [0] QC_EN (connect the FPGA to the PTC's WIB I2C
+    // bus through U12) and answer as the WIB configuration slaves 0x38-0x3D
+    wire        wib_i2c_en      = reg_rw_in[21*32];
 
     // Reg 20, timing endpoint address (default 0, the address the procedure's
     // "measure-delay 0" uses)
@@ -151,9 +161,28 @@ module top_RTL(
     IOBUF addroe_buf (.T(~crate_addr_en), .I(1'b0), .O(), .IO(CRATE_ADDR_OE));
     generate
         for (n = 0; n < 8; n = n + 1) begin : addr
-            IOBUF addr_buf (.T(~crate_addr_en), .I(crate_addr_out[n]), .O(crate_addr_in[n]), .IO(CRATE_ADDR[n]));
+            IOBUF addr_buf (.T(1'b1), .I(1'b0), .O(crate_addr_in[n]), .IO(CRATE_ADDR[n]));
         end
     endgenerate
+
+    // *** WIB I2C configuration slaves ***
+    wire       i2c_sda_in, i2c_sda_low;
+    wire [7:0] i2c_matches, i2c_last_reg0;
+    wire [2:0] i2c_last_slot;
+    assign QC_EN = wib_i2c_en;
+    IOBUF i2c_sda_buf (.T(~i2c_sda_low), .I(1'b0), .O(i2c_sda_in), .IO(I2C_SDA));
+    wib_i2c_emul wib_i2c
+    (
+        .clk         (clk_axi),
+        .en          (wib_i2c_en),
+        .crate_id    ({2'b00, crate_addr_in}),
+        .scl_in      (I2C_SCL),
+        .sda_in      (i2c_sda_in),
+        .sda_low     (i2c_sda_low),
+        .match_count (i2c_matches),
+        .last_slot   (i2c_last_slot),
+        .last_reg0   (i2c_last_reg0)
+    );
 
     wire [15:0] soc_aux_in;
     generate
@@ -191,15 +220,17 @@ module top_RTL(
     assign ro[4]  = {16'd0, soc_aux_in};
     // Reg 69 (0x80020114): emulated WIB slot, endpoint TX, priority encode lines
     assign ro[5]  = {18'd0, BP_IO, 3'b000, ep_tx_dis, 1'b0, wib_sel};
+    // Reg 70 (0x80020118): WIB I2C emulation: transactions answered, last slot, last reg 0 write
+    assign ro[6]  = {8'd0, i2c_last_reg0, 5'd0, i2c_last_slot, i2c_matches};
     // Reg 125 (0x800201f4): QC firmware ID, "QC" + version
-    assign ro[61] = 32'h5143_0002;
+    assign ro[61] = 32'h5143_0003;
     // Reg 126 (0x800201f8), reg 127 (0x800201fc): test
     assign ro[62] = {31'd0, mmcm0_locked};
     assign ro[63] = 32'hdeadbeef;
 
     generate
         for (n = 0; n < 64; n = n + 1) begin : ro_zero
-            if (n != 1 && n != 2 && n != 3 && n != 4 && n != 5 && n != 61 && n != 62 && n != 63)
+            if (n != 1 && n != 2 && n != 3 && n != 4 && n != 5 && n != 6 && n != 61 && n != 62 && n != 63)
                 assign ro[n] = 32'd0;
         end
     endgenerate
