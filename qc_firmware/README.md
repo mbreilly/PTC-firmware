@@ -153,6 +153,7 @@ Only one slot is emulated at a time, so the timing tests step through the slots:
 
     python3 scripts/test_scripts/qc_board_tests/wib_emulation.py lock all   # lock on slots 0-5
     python3 scripts/test_scripts/qc_board_tests/wib_emulation.py select 0   # then run measure-delay 0
+    python3 scripts/test_scripts/qc_board_tests/wib_emulation.py priority 2 # highest slot asking wins (uses reg 12)
 
 The logic can be simulated without Vivado: `sim/run_wib_emulation_sim.sh` (Icarus Verilog,
 stubs for the Xilinx primitives and the endpoint).

@@ -12,6 +12,13 @@ priority encode line back to the PTC). See qc_firmware/README.md.
     python3 wib_emulation.py select 2        # leave slot 2 selected, e.g. for the round trip test
     python3 wib_emulation.py crate           # crate address the PTC drives onto the backplane
     python3 wib_emulation.py i2c on|off      # answer as WIB I2C slaves 0x38-0x3D on the PTC's WIB I2C bus
+    python3 wib_emulation.py priority 2      # check the PTC's priority encoder picks the highest slot
+
+`priority S` emulates the WIB in slot S and, one case at a time, holds another
+slot's transmit line low (reg 12). The PTC passes on the highest-numbered slot
+asking to transmit, so the round trip (run on the timing PC) must work when the
+other slot is lower than S and must fail when it is higher. S = 0 has no lower
+slot and S = 5 no higher one, so pick 1-4 to see both cases.
 
 With `i2c on`, the PTC can read each emulated WIB, as it would a real one:
     i2cget -y <wib bus> 0x38 6   ->  0xbe   (0x38 + slot; reg 4 = crate[4:0]<<3 | slot)
@@ -103,6 +110,29 @@ def cmd_lock(which: str) -> int:
     return 1 if failed else 0
 
 
+def cmd_priority(slot: int) -> int:
+    lock_ok, status = lock(slot)
+    if not lock_ok:
+        print(f"WIB {slot}: no timing lock (reg 65 = {status:#010x}), fix that first")
+        return 1
+    others = [o for o in (slot - 1, slot + 1) if 0 <= o <= 5]
+    results = []
+    for other in others:
+        poke(REG_BP_OVR, 1 << other)
+        expect = "WORKS" if other < slot else "FAILS (no reply, slot %d has no transmitter)" % other
+        print(f"\nEmulating WIB {slot}; slot {other}'s transmit line held low.")
+        print("On the timing PC run:  dtsbutler -c local.xml mst MST_FMC align measure-delay 0")
+        print(f"Expected: the round trip {expect}.")
+        answer = input("Did the round trip work? [y/n] ").strip().lower()
+        worked = answer.startswith("y")
+        ok = worked == (other < slot)
+        results.append(ok)
+        print("PASS" if ok else "FAIL")
+    poke(REG_BP_OVR, 0)
+    print(f"\npriority encoder, slot {slot}: {'PASS' if all(results) else 'FAIL'}")
+    return 0 if all(results) else 1
+
+
 def cmd_status() -> int:
     wib = peek(REG_WIB_STATUS)
     alerts = peek(REG_ALERTS)
@@ -122,7 +152,7 @@ def cmd_status() -> int:
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) < 2 or argv[1] not in ("status", "lock", "select", "crate", "i2c"):
+    if len(argv) < 2 or argv[1] not in ("status", "lock", "select", "crate", "i2c", "priority"):
         print(__doc__)
         return 2
     if not firmware_ok():
@@ -135,6 +165,8 @@ def main(argv: list[str]) -> int:
         select(int(argv[2]))
         print(f"WIB slot {int(argv[2])} selected")
         return 0
+    if argv[1] == "priority":
+        return cmd_priority(int(argv[2]) if len(argv) > 2 else 2)
     if argv[1] == "i2c":
         on = len(argv) > 2 and argv[2] == "on"
         poke(REG_WIB_I2C, 1 if on else 0)
