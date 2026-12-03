@@ -158,6 +158,10 @@ Only one slot is emulated at a time, so the timing tests step through the slots:
 The logic can be simulated without Vivado: `sim/run_wib_emulation_sim.sh` (Icarus Verilog,
 stubs for the Xilinx primitives and the endpoint).
 
+Bench test on real hardware, with the expected output of every command: `doc/WIB_emulation_bench_test.md`.
+The expected outputs come from `sim/run_bench_expected.sh` (QC RTL plus a model of the PTC side),
+which writes `sim/expected/bench_expected.txt`.
+
 Checked against the QC board netlist (PTC_QC allegro pstxnet.dat, 2025-10-30), the PTC schematic
 (ptc.pdf, 2023-01) and the WIB firmware (DUNE-DAQ/dune-wib-firmware, submodule wib_sim):
 - U14 (853S012 MUX) takes the PTC's per-WIB timing BP.SYS_CLK_P/N0..5; its output is MUX_CLK_IN.
