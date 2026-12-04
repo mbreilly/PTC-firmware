@@ -23,7 +23,7 @@ class temperature_test(test_base):
 
     def read_temp(self, addr):
         #Read the temperature register 'word'
-        i2c_raw = os.popen('i2cget -y 0 ' + addr + ' 0x00 w').read()
+        i2c_raw = os.popen('i2cget -y 5 ' + addr + ' 0x00 w').read()
         #i2cget gives byte-swapped output
         i2c_dec = ((int((i2c_raw)[4:6],16) << 8) + int((i2c_raw)[2:4],16))
         # Note that two's comp can give neg temp - should never see on PTC

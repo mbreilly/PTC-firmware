@@ -7,7 +7,7 @@ class eeprom(test_base):
     # actual test primarily based on Elliot Keener's previous work
 
     def get_serial(self):
-        i2c_raw = os.popen('i2cget -y 0 0x50 0xfa i 6').read()
+        i2c_raw = os.popen('i2cget -y 6 0x50 0xfa i 6').read()
         return int(''.join(b[2:] for b in i2c_raw.split()), 16)
     
     def run_test(self):
