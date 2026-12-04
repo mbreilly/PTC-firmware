@@ -59,6 +59,7 @@ proc checkRequiredFiles { origin_dir} {
  "[file normalize "$origin_dir/src/PWM.v"]"\
  "[file normalize "$origin_dir/src/clock_div.v"]"\
  "[file normalize "$origin_dir/src/demux.v"]"\
+ "[file normalize "$origin_dir/src/wib_i2c_emul.v"]"\
  "[file normalize "$origin_dir/src/Mercury_XU5_LED_timing.xdc"]"\
  "[file normalize "$origin_dir/sim/tb.v"]"\
   ]
@@ -260,6 +261,7 @@ set files [list \
  [file normalize "${origin_dir}/src/PWM.v"] \
  [file normalize "${origin_dir}/src/clock_div.v"] \
  [file normalize "${origin_dir}/src/demux.v"] \
+ [file normalize "${origin_dir}/src/wib_i2c_emul.v"] \
 ]
 add_files -norecurse -fileset $obj $files
 
