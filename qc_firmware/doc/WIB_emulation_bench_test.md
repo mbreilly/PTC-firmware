@@ -42,8 +42,10 @@ Prompts show where to type: `root@qc` is the QC board, `root@ptc` the PTC under 
 
 That image changes only the PTC's Linux, not the QC board, so the QC board commands stay as written.
 On the PTC the scripts are installed without `.py` (`setup_timing`, `power_on_wib`, `start_i2c`),
-and its device tree puts the AXI I2C controller behind a PCA9546 mux, so I2C bus numbers may differ.
-Before step 11, find the WIB bus with `i2cdetect -l` and use that number in place of `2`.
+and its device tree puts the PCA9546 mux at 0x70 under Linux, so the old bus 0 is split into
+mux channel buses (David's qc_soft commits of 2026-12-03 moved the temperature test to bus 5 and the
+EEPROM to bus 6). The WIB bus stays 2: his `start_i2c` still talks to the WIBs with `-y 2`.
+If step 11 finds nothing, check with `i2cdetect -l`.
 `peek`, `poke`, the register map at 0x80020000 and the reg 65 layout are the same.
 
 ## 1. The QC board runs the WIB emulation build
