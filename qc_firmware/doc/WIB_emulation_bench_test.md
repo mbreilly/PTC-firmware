@@ -38,6 +38,14 @@ Prompts show where to type: `root@qc` is the QC board, `root@ptc` the PTC under 
         root@ptc:~# peek 0x80020104
         0x18073f00
 
+### If the PTC runs David Drobner's Yocto image (github.com/ddrobner/meta-ptc)
+
+That image changes only the PTC's Linux, not the QC board, so the QC board commands stay as written.
+On the PTC the scripts are installed without `.py` (`setup_timing`, `power_on_wib`, `start_i2c`),
+and its device tree puts the AXI I2C controller behind a PCA9546 mux, so I2C bus numbers may differ.
+Before step 11, find the WIB bus with `i2cdetect -l` and use that number in place of `2`.
+`peek`, `poke`, the register map at 0x80020000 and the reg 65 layout are the same.
+
 ## 1. The QC board runs the WIB emulation build
 
     root@qc:~# peek 0x800201f4
