@@ -38,12 +38,7 @@ module tb(
     top_RTL top(
     .clk_axi(clk),
     .reg_rw_in(reg_rw_in),
-    .PWM0(PWM0),
-    .PWM1(PWM1),
-    .PWM2(PWM2),
-    .PWM3(PWM3),
-    .PWM4(PWM4),
-    .PWM5(PWM5)
+    .PWM({PWM5, PWM4, PWM3, PWM2, PWM1, PWM0})
     );
     
     // *** TESTS ***

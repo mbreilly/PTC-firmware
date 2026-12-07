@@ -63,6 +63,44 @@ class qc_board_handler:
             lg.error(f"QC board poke {hex(addr)} {hex(value)} failed: {e}")
             return False
 
+    async def peek(self, addr: int) -> int | None:
+        if self.debug_run:
+            lg.info(f"[debug] QC board peek {hex(addr)}")
+            return None
+        try:
+            async with self.sshclient() as conn:
+                r = await conn.run(f"peek {hex(addr)}", check=True)
+            return int(str(r.stdout).split()[0], 16)
+        except (OSError, asyncssh.Error, ValueError, IndexError) as e:
+            lg.error(f"QC board peek {hex(addr)} failed: {e}")
+            return None
+
+    async def wib_timing_lock(self, slot: int) -> tuple[bool, int | None]:
+        """Timing lock of the QC board's emulated WIB in one slot (procedure 5.5.4).
+
+        Selects the slot (reg 11), resets the timing endpoint (reg 1 bit 10) and
+        reads reg 65, which is 0x18000000 when locked. Needs QC firmware with the
+        WIB emulation registers (reg 125 = 0x5143xxxx).
+
+        Returns:
+            (locked, reg 65 value or None if it could not be read)
+        """
+        level = await self.peek(parameters.qc_level_shift_addr) or 0
+        await self.poke(parameters.qc_level_shift_addr, level | (1 << 16) | (1 << 23))
+        if not await self.poke(parameters.qc_wib_sel_addr, slot):
+            return False, None
+        ctrl = await self.peek(parameters.qc_timing_ctrl_addr) or 0
+        await self.poke(parameters.qc_timing_ctrl_addr, ctrl | 0x400)
+        await asyncio.sleep(0.1)
+        await self.poke(parameters.qc_timing_ctrl_addr, ctrl & ~0x400)
+        status = None
+        for _ in range(int(parameters.qc_timing_lock_timeout / 0.2)):
+            await asyncio.sleep(0.2)
+            status = await self.peek(parameters.qc_timing_status_addr)
+            if status is not None and status & 0x1F000000 == parameters.qc_timing_locked:
+                return True, status
+        return False, status
+
     async def set_load(self, converter: int, value: int) -> bool:
         """Sets the PWM load on one DC-DC converter output (procedure 4.4.1).
 
@@ -73,7 +111,7 @@ class qc_board_handler:
         Returns:
             bool: True if the register writes succeeded
         """
-        addr = parameters.qc_load_base_addr + 4 * converter
+        addr = parameters.qc_load_base_addr - 4 * converter
         # procedure writes 0x316 first, then the load value
         if not await self.poke(addr, parameters.qc_load_enable_value):
             return False
@@ -82,7 +120,7 @@ class qc_board_handler:
         return ok
 
     async def load_off(self, converter: int) -> bool:
-        addr = parameters.qc_load_base_addr + 4 * converter
+        addr = parameters.qc_load_base_addr - 4 * converter
         return await self.poke(addr, parameters.qc_load_off_value)
 
     # have decided to use context managers instead to avoid not closing the SSH

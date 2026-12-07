@@ -1,308 +1,110 @@
 `timescale 1ns / 1ps
 //////////////////////////////////////////////////////////////////////////////////
-// Company: 
-// Engineer: 
-// 
-// Create Date: 08/17/2022 04:23:09 PM
-// Design Name: 
-// Module Name: top_RTL
-// Project Name: 
-// Target Devices: 
-// Tool Versions: 
-// Description: 
-// 
-// Dependencies: 
-// 
-// Revision:
-// Revision 0.01 - File Created
-// Additional Comments:
-// 
+// QC board (ptc4a_qc) top level: emulates the 6 WIBs that a PTC powers and times.
+//
+// For each WIB slot n (0-5) the QC board provides:
+//   - a 12V load (PWMn + LOAD_ENn) for the DC-DC load test
+//   - the timing stream the PTC fans out to slot n, picked by the U14 clock MUX
+//     (MUX_SEL = n) and decoded by one timing endpoint (MUX_CLK_IN -> rec_d)
+//   - the WIB's timing TX back to the PTC: the endpoint's txd is sent on
+//     SYS_CMD_Pn/Nn (WIB_TX[n]) and the slot's priority encode line BP_IO[n]
+//     is pulled low (active low) while the endpoint transmits, so the PTC's
+//     priority encoder routes that slot to its SFP for the round trip test
+//   - read back of what the PTC drives onto the backplane (crate address, SoC aux IO)
+//
+// See qc_firmware/README.md for the register map.
 //////////////////////////////////////////////////////////////////////////////////
-
 
 module top_RTL(
     input               clk_axi,
     input [64*32-1:0]   reg_rw_in,
-    
-    output              TIMING_GOOD,    // LED to indicate timing lock
-    output              SYS_CMD,        // SoC test command out to timing master
-    output              SOC_AUX_CLK,    // SoC test clock out to WIBs
-    input               MUX_CLK,        // timing system master clock in from some WIB on the backplane
-    
-    output [5:0]        BP_IO,          // WIB "spare" IO for timing TX assert
+    output [64*32-1:0]  reg_ro_out,
+
+    // Timing
+    output              SYS_CMD,        // endpoint TX (also driven out on SYS_CMD_P/N)
+    output              SOC_AUX_CLK,    // MMCM test clock (not routed to a pin)
+    input               MUX_CLK,        // timing stream from the WIB slot picked by U14
+    output [2:0]        MUX_SEL,        // U14 clock MUX select = emulated WIB slot
+    output [5:0]        WIB_TX,         // timing TX back to the PTC, one per WIB slot
+    output              TIMING_GOOD,
+
+    output [5:0]        BP_IO,          // WIB priority encode lines to the PTC, active low
     inout               BP_IO_OE,       // level translator enable (N)
-    
-    inout [7:0]         CRATE_ADDR,     // backplane address to WIB
-    output              CRATE_ADDR_OE,  // level translator enable (N)
-        
-    // Regulator enables and clock out to SYNC pins
+
+    inout [7:0]         CRATE_ADDR,     // crate address from the PTC (U10 is fixed PTC -> FPGA, never driven)
+    output              CRATE_ADDR_OE,  // U10 enable, active low (10k pull-up on the board)
+
+    // PTC's I2C bus to the WIBs (BP.WIB_SCL/SDA through U12, enabled by QC_EN)
+    input               I2C_SCL,
+    inout               I2C_SDA,
+    output              QC_EN,
+
+    inout [15:0]        SOC_AUX_IO,     // PTC SoC aux IO, read back only
+
+    // Local regulators and their monitors
     output              EN_3V3,
-    output              EN_2V5,  
-    output              LV_SYNC,    
-    output [6:0]        VP12_SYNC,
-
-    // LTC2645 open-drain programmable alerts
+    output              EN_2V5,
     input               VP2V5_ALERT,
-    inout               VP2V5_PG,
-    input               VP3V3_PG,
     input               VP3V3_ALERT,
-    input               VP12_IV_ALERT,  
-    input               VP48_IV_ALERT,
+    input               VP2V5_PG,
+    input               VP3V3_PG,
+    input               VP12_IV_ALERT,
     input               LOAD_IV_ALERT,
-    
-    
-    // TMP117 open drain programmable alerts
-    //input [2:0]         OVER_TEMP,
-    //output              OVER_TEMP_LED,
-    
-    output [64*32-1:0]  reg_ro_out, 
-    
-    //Load Enables
-   output              LOAD_EN0,
-   output              LOAD_EN1,
-   output              LOAD_EN2,
-   output              LOAD_EN3,
-   output              LOAD_EN4,
-   output              LOAD_EN5,
-   
-   //PWM Signals
-   output               PWM0,
-   output               PWM1,
-   output               PWM2,
-   output               PWM3,
-   output               PWM4,
-   output               PWM5,
-   
-   //CLKs and CMDs 
-   output               SYS_CMD_P5,
-   output               SYS_CMD_N5,
-   
-   output               SYS_CMD_P4,
-   output               SYS_CMD_N4,
 
-   output               SYS_CMD_P3,
-   output               SYS_CMD_N3,         
-
-   output               SYS_CMD_P2,
-   output               SYS_CMD_N2, 
-   
-   output               SYS_CMD_P1,
-   output               SYS_CMD_N1,
-  
-   output               SYS_CMD_P0,
-   output               SYS_CMD_N0,
-
-   
-   output               OUT_CLK,
-   input[2:0]           sel,
-   
-   
-   //SOC Auxiliary Lines
-   inout [15:0]         SOC_AUX_IO,
-   
-   //Hardware Mux Lines
-   output[2:0]          MUX_SEL,
-   input                MUX_CLK_IN_P,
-   input                MUX_CLK_IN_N,
-   
-   //I2C
-   output               I2C_SCL,
-   inout                I2C_SDA,
-   output               QC_EN
+    // Loads
+    output [5:0]        PWM,
+    inout  [5:0]        LOAD_EN
     );
-    
-    // *** Declarations ***
-    wire [6:0]      vp12_sync_en;
-    wire            lvsync_en;
-    wire [7:0]      timing_stat;
-    wire            ep_stst;
-    wire            ep_clk_sel;
-    wire            mmcm0_rst_n;
-    wire            mmcm0_locked;
-    wire [7:0]      crate_addr_out;
-    
-    //Wires for PWM Register
-    wire            PWM_EN0;
-    wire            PWM_RST0;
-    wire            PWM_INC0;
-    wire            PWM_DEC0;
-    wire [2:0]      PWM_DUTY0;
-    wire [2:0]      PWM_DIV0;
-    
-    //Wires for PWM Register
-    wire            PWM_EN1;
-    wire            PWM_RST1;
-    wire            PWM_INC1;
-    wire            PWM_DEC1;
-    wire [2:0]      PWM_DUTY1;
-    wire [2:0]      PWM_DIV1;
-    
-    //Wires for PWM Register
-    wire            PWM_EN2;
-    wire            PWM_RST2;
-    wire            PWM_INC2;
-    wire            PWM_DEC2;
-    wire [2:0]      PWM_DUTY2;
-    wire [2:0]      PWM_DIV2;
-    
-    //Wires for PWM Register
-    wire            PWM_EN3;
-    wire            PWM_RST3;
-    wire            PWM_INC3;
-    wire            PWM_DEC3;
-    wire [2:0]      PWM_DUTY3;
-    wire [2:0]      PWM_DIV3;
-    
-    //Wires for PWM Register
-    wire            PWM_EN4;
-    wire            PWM_RST4;
-    wire            PWM_INC4;
-    wire            PWM_DEC4;
-    wire [2:0]      PWM_DUTY4;
-    wire [2:0]      PWM_DIV4;
-    
-    //Wires for PWM Register
-    wire            PWM_EN5;
-    wire            PWM_RST5;
-    wire            PWM_INC5;
-    wire            PWM_DEC5;
-    wire [2:0]      PWM_DUTY5;
-    wire [2:0]      PWM_DIV5;
-    
-    //Make a wire to lead from the endpoint to the demux
-    wire            BP_IO_ENDPOINT;
-    
-    reg             timing_lock;
-    
-    
-    // *** R/W Register map ***
-    // Reg 0, I2C and level translator control
-    assign bp_io_en         = reg_rw_in[ 0 * 32 + 16];
-    assign crate_addr_en    = reg_rw_in[ 0 * 32 + 23];
-    assign crate_addr_out   = reg_rw_in[ 0 * 32 +  31 : 0 * 32 +  24];
-   
+
+    // *** R/W register map (reg n is at 0x80020000 + 4*n) ***
+    // Reg 0, level translator control: [16] enable U11 (BP_IO to the PTC),
+    // [23] enable U10 (crate address from the PTC). Both translators are off at
+    // power up (pull-ups on their OE pins) until these bits are set.
+    wire        bp_io_en        = reg_rw_in[ 0*32 + 16];
+    wire        crate_addr_en   = reg_rw_in[ 0*32 + 23];
+
     // Reg 1, timing control
-    assign ep_srst          = reg_rw_in[ 1 * 32 + 10];
-    assign ep_clk_sel       = reg_rw_in[ 1 * 32 + 11];
-    assign mmcm0_rst_n      = reg_rw_in[ 1 * 32 + 17];
-    
-    // Reg 2 - 10, power regulator control
-    assign EN_3V3           = ~reg_rw_in[ 2 * 32 +  0]; // TEST: FMC_LA33_P, pin G37 on FMC J1200-A, 1.8V
-    assign EN_2V5           = ~reg_rw_in[ 3 * 32 +  0];
-    assign vp12_sync_en     = reg_rw_in[10 * 32 +  6 : 10 * 32];
-    assign lvsync_en        = reg_rw_in[10 * 32 +  7];
-    
-    // Reg 11 - timing MUX?DEMUX
-    assign MUX_SEL          = reg_rw_in[11 * 32 +  5 : 11 * 32];
-    
-    // Reg 12 - override BP_IO priority encode lines (test only)
-    assign BP_OVR           = reg_rw_in[12 * 32 +  5 : 12 * 32];
-    
-    // PWM register mapping
-    //Reg 14
-    assign PWM_EN0           = reg_rw_in[14 * 32 +  9];
-    assign PWM_RST0          = reg_rw_in[14 * 32 +  8];
-    assign PWM_INC0          = reg_rw_in[14 * 32 +  7];
-    assign PWM_DEC0          = reg_rw_in[14 * 32 +  6];
-    assign PWM_DUTY0[2:0]    = reg_rw_in[14 * 32 +  5 : 14 * 32 + 3];
-    assign PWM_DIV0[2:0]     = reg_rw_in[14 * 32 +  2 : 14 * 32];
-    
-    //Reg 15
-    assign PWM_EN1           = reg_rw_in[15 * 32 +  9];
-    assign PWM_RST1          = reg_rw_in[15 * 32 +  8];
-    assign PWM_INC1          = reg_rw_in[15 * 32 +  7];
-    assign PWM_DEC1          = reg_rw_in[15 * 32 +  6];
-    assign PWM_DUTY1[2:0]    = reg_rw_in[15 * 32 +  5 : 15 * 32 + 3];
-    assign PWM_DIV1[2:0]     = reg_rw_in[15 * 32 +  2 : 15 * 32];
-    
-    //Reg 16
-    assign PWM_EN2           = reg_rw_in[16 * 32 +  9];
-    assign PWM_RST2          = reg_rw_in[16 * 32 +  8];
-    assign PWM_INC2          = reg_rw_in[16 * 32 +  7];
-    assign PWM_DEC2          = reg_rw_in[16 * 32 +  6];
-    assign PWM_DUTY2[2:0]    = reg_rw_in[16 * 32 +  5 : 16 * 32 + 3];
-    assign PWM_DIV2[2:0]     = reg_rw_in[16 * 32 +  2 : 16 * 32];
-    
-    //Reg 17
-    assign PWM_EN3           = reg_rw_in[17 * 32 +  9];
-    assign PWM_RST3          = reg_rw_in[17 * 32 +  8];
-    assign PWM_INC3          = reg_rw_in[17 * 32 +  7];
-    assign PWM_DEC3          = reg_rw_in[17 * 32 +  6];
-    assign PWM_DUTY3[2:0]    = reg_rw_in[17 * 32 +  5 : 17 * 32 + 3];
-    assign PWM_DIV3[2:0]     = reg_rw_in[17 * 32 +  2 : 17 * 32];
-    
-    //Reg 18
-    assign PWM_EN4           = reg_rw_in[18 * 32 +  9];
-    assign PWM_RST4          = reg_rw_in[18 * 32 +  8];
-    assign PWM_INC4          = reg_rw_in[18 * 32 +  7];
-    assign PWM_DEC4          = reg_rw_in[18 * 32 +  6];
-    assign PWM_DUTY4[2:0]    = reg_rw_in[18 * 32 +  5 : 18 * 32 + 3];
-    assign PWM_DIV4[2:0]     = reg_rw_in[18 * 32 +  2 : 18 * 32];
-    
-    //Reg 19
-    assign PWM_EN5           = reg_rw_in[19 * 32 +  9];
-    assign PWM_RST5          = reg_rw_in[19 * 32 +  8];
-    assign PWM_INC5          = reg_rw_in[19 * 32 +  7];
-    assign PWM_DEC5          = reg_rw_in[19 * 32 +  6];
-    assign PWM_DUTY5[2:0]    = reg_rw_in[19 * 32 +  5 : 19 * 32 + 3];
-    assign PWM_DIV5[2:0]     = reg_rw_in[19 * 32 +  2 : 19 * 32];
-    
-    // *** RO Register map ***
+    wire        ep_srst         = reg_rw_in[ 1*32 + 10];
+    wire        ep_clk_sel      = reg_rw_in[ 1*32 + 11];
+    wire        mmcm0_rst_n     = reg_rw_in[ 1*32 + 17];
 
-    
-    // Reg 65, crate addres and WIB TX assert status;
-    assign reg_ro_out [ 1 * 32 + 27 :  1 * 32 + 24] = timing_stat;
-    assign reg_ro_out [ 1 * 32 + 28] = timing_lock;
-    
-    // Reg 66, power and temperature alerts
-    assign reg_ro_out [ 2 * 32] = ~VP12_IV_ALERT; // low = alert
-    assign reg_ro_out [ 2 * 32 +  8] = ~VP2V5_ALERT;                  // low = alert
-    assign reg_ro_out [ 2 * 32 +  9] = ~VP3V3_ALERT;                  // low = alert
-    
-    
-    assign reg_ro_out [ 62 * 32 +  0] = mmcm0_locked; // TEST
-    assign reg_ro_out [ 63 * 32 +  31 : 63 * 32 +  0] = 32'hdeadbeef; // TEST
-    
-    // *** Buffers ***
-    // Keep SYNC lines to LTM8064 tri-stated if not using (requires resistor stuffing option)
-    // tri-state = disable
-    // when not in tri-state, drive with clock
-    IOBUF sync0_buf (.T(~vp12_sync_en[0]), .I(1'b0), .O(), .IO(VP12_SYNC[0])); // FIXME: Wire I to MMCMs for clock control
-    IOBUF sync1_buf (.T(~vp12_sync_en[1]), .I(1'b0), .O(), .IO(VP12_SYNC[1]));
-    IOBUF sync2_buf (.T(~vp12_sync_en[2]), .I(1'b0), .O(), .IO(VP12_SYNC[2]));
-    IOBUF sync3_buf (.T(~vp12_sync_en[3]), .I(1'b0), .O(), .IO(VP12_SYNC[3]));
-    IOBUF sync4_buf (.T(~vp12_sync_en[4]), .I(1'b0), .O(), .IO(VP12_SYNC[4]));
-    IOBUF sync5_buf (.T(~vp12_sync_en[5]), .I(1'b0), .O(), .IO(VP12_SYNC[5]));
-    IOBUF sync6_buf (.T(~vp12_sync_en[6]), .I(1'b0), .O(), .IO(VP12_SYNC[6]));
-    IOBUF lvsync_buf (.T(~lvsync_en     ), .I(1'b0), .O(), .IO(LV_SYNC));
-    
-  
-    IOBUF bpoe_buf (.T(~bp_io_en), .I(1'b0), .O(), .IO(BP_IO_OE));
-    
-    // NOTE: Jan 2023 PTCv4 only reads DIP settings in by default
-    //       Future versions may have ability to drive address onto PTB
-    IOBUF addroe_buf (.T(~crate_addr_en), .I(1'b0), .O(), .IO(CRATE_ADDR_OE));
-    IOBUF addr_buf0 (.T(~crate_addr_en), .I(crate_addr_out[0]), .O(), .IO(CRATE_ADDR[0]));
-    IOBUF addr_buf1 (.T(~crate_addr_en), .I(crate_addr_out[1]), .O(), .IO(CRATE_ADDR[1]));
-    IOBUF addr_buf2 (.T(~crate_addr_en), .I(crate_addr_out[2]), .O(), .IO(CRATE_ADDR[2]));
-    IOBUF addr_buf3 (.T(~crate_addr_en), .I(crate_addr_out[3]), .O(), .IO(CRATE_ADDR[3]));
-    IOBUF addr_buf4 (.T(~crate_addr_en), .I(crate_addr_out[4]), .O(), .IO(CRATE_ADDR[4]));
-    IOBUF addr_buf5 (.T(~crate_addr_en), .I(crate_addr_out[5]), .O(), .IO(CRATE_ADDR[5]));
-    IOBUF addr_buf6 (.T(~crate_addr_en), .I(crate_addr_out[6]), .O(), .IO(CRATE_ADDR[6]));
-    IOBUF addr_buf7 (.T(~crate_addr_en), .I(crate_addr_out[7]), .O(), .IO(CRATE_ADDR[7]));
-    
-    // MUX between endpoint output (default) and PLL-based clocks (reg sel when no timing system)
-    BUFGMUX ts_clk_mux2x (.I0(clk125_from_ts), .I1(), .S(1'b0), .O(clk125));   
-    
+    // Reg 2, 3, local regulators
+    assign EN_3V3 = ~reg_rw_in[ 2*32];
+    assign EN_2V5 = ~reg_rw_in[ 3*32];
 
-    //Enpoint Wrapper --NOTE: Will need to edit parameters as we figure out the hardware muxing situation
+    // Reg 11, emulated WIB slot: U14 clock MUX, TX demux and priority encode line
+    wire [2:0]  wib_sel         = reg_rw_in[11*32 +: 3];
+    assign MUX_SEL = wib_sel;
+
+    // Reg 12, force priority encode lines low (test only), bit n = slot n
+    wire [5:0]  bp_ovr          = reg_rw_in[12*32 +: 6];
+
+    // Reg 13, load enables: [5:0] LOAD_EN level, [8] drive LOAD_EN (0 = leave the
+    // pins tri-stated, as in earlier firmware, so the board's own pulls decide)
+    wire [5:0]  load_en_val     = reg_rw_in[13*32 +: 6];
+    wire        load_en_drive   = reg_rw_in[13*32 + 8];
+
+    // Reg 21, WIB I2C emulation: [0] QC_EN (connect the FPGA to the PTC's WIB I2C
+    // bus through U12) and answer as the WIB configuration slaves 0x38-0x3D
+    wire        wib_i2c_en      = reg_rw_in[21*32];
+
+    // Reg 20, timing endpoint address (default 0, the address the procedure's
+    // "measure-delay 0" uses)
+    wire [15:0] ep_addr         = reg_rw_in[20*32 +: 16];
+
+    // *** Timing endpoint (emulated WIB) ***
+    wire [3:0]  timing_stat;
+    wire        ep_tx_dis;
+    wire        clk125_from_ts;
+    reg         timing_lock = 1'b0;
+
     pdts_endpoint_wrapper ts_ep_wrp
     (
-        .addr       (16'h0000),
+        .addr       (ep_addr),
         .clk        (),
         .clk2x      (clk125_from_ts),
         .rdy        (),
-        .rec_clk    (),
+        .rec_clk    (1'b0),
         .rec_d      (MUX_CLK),
         .rst        (),
         .sclk       (clk_axi),
@@ -312,129 +114,125 @@ module top_RTL(
         .sync_stb   (),
         .ts_clk_sel (ep_clk_sel),
         .tstamp     (),
-        .tx_dis     (BP_IO_ENDPOINT),
+        .tx_dis     (ep_tx_dis),
         .txd        (SYS_CMD)
     );
-    
-    //SYS_CMD_DEMUX
-    demux_1_8 sys_cmd_demux(
-    .sel(MUX_SEL),
-    .i(SYS_CMD),
-    .y0(SYS_CMD_P0),
-    .y1(SYS_CMD_P1),
-    .y2(SYS_CMD_P2),
-    .y3(SYS_CMD_P3),
-    .y4(SYS_CMD_P4),
-    .y5(SYS_CMD_P5)
+
+    always @(posedge clk_axi)
+        timing_lock <= (timing_stat == 4'h8);
+    assign TIMING_GOOD = timing_lock;
+
+    // TX back to the PTC on the selected slot only. Combinational on purpose:
+    // txd is a serial line in the endpoint's clock domain and must not be
+    // re-sampled on clk_axi.
+    genvar n;
+    generate
+        for (n = 0; n < 6; n = n + 1) begin : wib
+            assign WIB_TX[n] = (wib_sel == n) ? SYS_CMD : 1'b0;
+            // Priority encode lines idle high; the selected slot goes low while
+            // the endpoint transmits (tx_dis low). bp_ovr forces a line low.
+            assign BP_IO[n]  = ((wib_sel == n) ? ep_tx_dis : 1'b1) & ~bp_ovr[n];
+        end
+    endgenerate
+
+    // *** Loads: reg 14 + n drives PWM[n] ***
+    generate
+        for (n = 0; n < 6; n = n + 1) begin : load
+            wire [31:0] r = reg_rw_in[(14 + n)*32 +: 32];
+            PWM pwm_inst
+            (
+                .clk      (clk_axi),
+                .en       (r[9]),
+                .rst      (r[8]),
+                .duty_inc (r[7]),
+                .duty_dec (r[6]),
+                .duty     (r[5:3]),
+                .div      (r[2:0]),
+                .PWM_out  (PWM[n])
+            );
+            IOBUF load_en_buf (.T(~load_en_drive), .I(load_en_val[n]), .O(), .IO(LOAD_EN[n]));
+        end
+    endgenerate
+
+    // *** Buffers ***
+    IOBUF bpoe_buf (.T(~bp_io_en), .I(1'b0), .O(), .IO(BP_IO_OE));
+
+    wire [7:0] crate_addr_in;
+    IOBUF addroe_buf (.T(~crate_addr_en), .I(1'b0), .O(), .IO(CRATE_ADDR_OE));
+    generate
+        for (n = 0; n < 8; n = n + 1) begin : addr
+            IOBUF addr_buf (.T(1'b1), .I(1'b0), .O(crate_addr_in[n]), .IO(CRATE_ADDR[n]));
+        end
+    endgenerate
+
+    // *** WIB I2C configuration slaves ***
+    wire       i2c_sda_in, i2c_sda_low;
+    wire [7:0] i2c_matches, i2c_last_reg0;
+    wire [2:0] i2c_last_slot;
+    assign QC_EN = wib_i2c_en;
+    IOBUF i2c_sda_buf (.T(~i2c_sda_low), .I(1'b0), .O(i2c_sda_in), .IO(I2C_SDA));
+    wib_i2c_emul wib_i2c
+    (
+        .clk         (clk_axi),
+        .en          (wib_i2c_en),
+        .crate_id    ({2'b00, crate_addr_in}),
+        .scl_in      (I2C_SCL),
+        .sda_in      (i2c_sda_in),
+        .sda_low     (i2c_sda_low),
+        .match_count (i2c_matches),
+        .last_slot   (i2c_last_slot),
+        .last_reg0   (i2c_last_reg0)
     );
-    
-    // BP_IO_DEMUX 
-    // Priority encode lines are active high
-    reg [5:0] BP_IO_reg = 6'b000000;
-    always @(*) 
-    begin
-        BP_IO_reg = 6'b111111;
-        if (MUX_SEL < 6)
-            BP_IO_reg[MUX_SEL] = BP_IO_ENDPOINT;
-    end
-    assign BP_IO = BP_IO_reg & ~BP_OVR;
-    
-    //List of PWM Modules 0-5
-    PWM pwm_inst0
+
+    wire [15:0] soc_aux_in;
+    generate
+        for (n = 0; n < 16; n = n + 1) begin : aux
+            IOBUF aux_buf (.T(1'b1), .I(1'b0), .O(soc_aux_in[n]), .IO(SOC_AUX_IO[n]));
+        end
+    endgenerate
+
+    // MMCM test clock
+    wire mmcm0_locked;
+    mmcm0 fake_clk
     (
-        .clk(clk_axi),
-        .en(PWM_EN0),
-        .rst(PWM_RST0),
-        .duty_inc(PWM_INC0),
-        .duty_dec(PWM_DEC0),
-        .duty(PWM_DUTY0),
-        .div(PWM_DIV0),
-        .PWM_out(PWM0)
-    );
-    
-     PWM pwm_inst1
-    (
-        .clk(clk_axi),
-        .en(PWM_EN1),
-        .rst(PWM_RST1),
-        .duty_inc(PWM_INC1),
-        .duty_dec(PWM_DEC1),
-        .duty(PWM_DUTY1),
-        .div(PWM_DIV1),
-        .PWM_out(PWM1)
-    ); 
-    
-     PWM pwm_inst2
-    (
-        .clk(clk_axi),
-        .en(PWM_EN2),
-        .rst(PWM_RST2),
-        .duty_inc(PWM_INC2),
-        .duty_dec(PWM_DEC2),
-        .duty(PWM_DUTY2),
-        .div(PWM_DIV2),
-        .PWM_out(PWM2)
-    );
-    
-     PWM pwm_inst3
-    (
-        .clk(clk_axi),
-        .en(PWM_EN3),
-        .rst(PWM_RST3),
-        .duty_inc(PWM_INC3),
-        .duty_dec(PWM_DEC3),
-        .duty(PWM_DUTY3),
-        .div(PWM_DIV3),
-        .PWM_out(PWM3)
-    );
-    
-     PWM pwm_inst4
-    (
-        .clk(clk_axi),
-        .en(PWM_EN4),
-        .rst(PWM_RST4),
-        .duty_inc(PWM_INC4),
-        .duty_dec(PWM_DEC4),
-        .duty(PWM_DUTY4),
-        .div(PWM_DIV4),
-        .PWM_out(PWM4)
-    );
-    
-     PWM pwm_inst5
-    (
-        .clk(clk_axi),
-        .en(PWM_EN5),
-        .rst(PWM_RST5),
-        .duty_inc(PWM_INC5),
-        .duty_dec(PWM_DEC5),
-        .duty(PWM_DUTY5),
-        .div(PWM_DIV5),
-        .PWM_out(PWM5)
-    );
-    
-    // *** Main code ***
-    
-    // Powerup
-    // --1) Sequence 3.3V and 2.5V at same time
-    // --2) 
-    
-    // *** TIMING ***
-        mmcm0 fake_clk
-    (
-        .clk_out1 (SOC_AUX_CLK),            
+        .clk_out1 (SOC_AUX_CLK),
         .resetn   (mmcm0_rst_n),
         .locked   (mmcm0_locked),
         .clk_in1  (clk_axi)
     );
-    
-    always @ (posedge clk_axi)
-    begin
-        if (timing_stat == 4'h8)
-            timing_lock = 1'b1;
-        else
-            timing_lock = 1'b0;
-    end
-    assign TIMING_GOOD = timing_lock; // to LED
-    
-        
+
+    // *** RO register map (reg 64 + n is at 0x80020100 + 4*n) ***
+    // Every bit is driven so unused bits read 0.
+    wire [31:0] ro [0:63];
+    generate
+        for (n = 0; n < 64; n = n + 1) begin : ro_bus
+            assign reg_ro_out[n*32 +: 32] = ro[n];
+        end
+    endgenerate
+
+    // Reg 65 (0x80020104): timing status and lock, as before (0x18000000 = locked)
+    assign ro[1]  = {3'b000, timing_lock, timing_stat, 24'd0};
+    // Reg 66 (0x80020108): alerts and power good (alerts read 1 when asserted)
+    assign ro[2]  = {19'd0, VP3V3_PG, VP2V5_PG, ~LOAD_IV_ALERT, ~VP3V3_ALERT, ~VP2V5_ALERT, 7'd0, ~VP12_IV_ALERT};
+    // Reg 67 (0x8002010c): crate address on the backplane
+    assign ro[3]  = {23'd0, crate_addr_en, crate_addr_in};
+    // Reg 68 (0x80020110): PTC SoC aux IO
+    assign ro[4]  = {16'd0, soc_aux_in};
+    // Reg 69 (0x80020114): emulated WIB slot, endpoint TX, priority encode lines
+    assign ro[5]  = {18'd0, BP_IO, 3'b000, ep_tx_dis, 1'b0, wib_sel};
+    // Reg 70 (0x80020118): WIB I2C emulation: transactions answered, last slot, last reg 0 write
+    assign ro[6]  = {8'd0, i2c_last_reg0, 5'd0, i2c_last_slot, i2c_matches};
+    // Reg 125 (0x800201f4): QC firmware ID, "QC" + version
+    assign ro[61] = 32'h5143_0003;
+    // Reg 126 (0x800201f8), reg 127 (0x800201fc): test
+    assign ro[62] = {31'd0, mmcm0_locked};
+    assign ro[63] = 32'hdeadbeef;
+
+    generate
+        for (n = 0; n < 64; n = n + 1) begin : ro_zero
+            if (n != 1 && n != 2 && n != 3 && n != 4 && n != 5 && n != 6 && n != 61 && n != 62 && n != 63)
+                assign ro[n] = 32'd0;
+        end
+    endgenerate
+
 endmodule
