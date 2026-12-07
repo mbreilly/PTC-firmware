@@ -1,0 +1,152 @@
+<!doctype html><html><head><meta charset="utf-8"><title>PTC QC command-line runbook: PTC001 and PTC002</title>
+<style>
+@page{size:letter;margin:0.4in 0.42in 0.45in}
+body{font-family:"DejaVu Sans",Arial,sans-serif;font-size:8.3pt;line-height:1.28;color:#111;margin:0}
+h1{font-size:15pt;margin:0 0 2px}
+.sub{color:#444;font-size:8.2pt;margin-bottom:8px;border-bottom:1.5px solid #222;padding-bottom:5px}
+h2{font-size:10.5pt;margin:12px 0 4px;padding:2px 6px;background:#e6e9ee;border-left:3px solid #333;break-after:avoid}
+h3{font-size:9pt;margin:8px 0 3px;break-after:avoid}
+p{margin:3px 0 5px}
+ul,ol{margin:2px 0 5px;padding-left:18px} li{margin:0 0 2px}
+code,pre{font-family:"DejaVu Sans Mono",monospace;font-size:7.6pt}
+pre{background:#f4f5f7;border:1px solid #d5d8dd;padding:4px 6px;margin:3px 0 6px;white-space:pre-wrap;break-inside:avoid}
+table{border-collapse:collapse;width:100%;margin:3px 0 8px}
+th,td{border:1px solid #aab;padding:2px 4px;vertical-align:top;text-align:left}
+th{background:#eef0f3;font-size:7.8pt}
+td{font-size:7.7pt}
+tr{break-inside:avoid}
+td.rec{width:58px;background:#fffdf3}
+.sec{white-space:nowrap;color:#444}
+.red{color:#b3261e;font-weight:bold}
+.box{border:1.6px solid #b3261e;background:#fdf2f1;padding:3px 8px 4px;margin:6px 0 8px}
+.ok{border:1.4px solid #2e7d32;background:#f1f8f1;padding:3px 8px 4px;margin:6px 0 8px}
+.small{font-size:7.3pt;color:#444}
+.pb{break-before:page}
+</style></head><body>
+
+<h1>PTC QC command-line runbook: every v1.5 test on PTC001 and PTC002</h1>
+<div class="sub">7 December 2026 · for the Penn PTC team · based on the QC procedure v1.5 draft (project files <code>qc-procedure-v1.5/</code>), upstream <code>anikolica/PTC-firmware</code> <code>qc_soft</code> 129147b and tag <code>qc_old</code> (cffccab), Eli's scripts in <code>qc_firmware/scripts/test_scripts</code> (unchanged since 0559304), PTC firmware <code>reference_design/src/top_RTL.v</code> on master (David, 4 Dec), and <code>ddrobner/meta-ptc</code> 4644294 (<code>ptc-image-qc</code>).<br>
+Goal (Adrian): show every test in the procedure running on production boards 001 and 002, by hand at the command line where the test stand integration is not ready. HWDB comes second.</div>
+
+<h2>1. Read this first: what the code review found</h2>
+<div class="box"><ol>
+<li><b>The semi-automated suite only runs dummy tests today.</b> In <code>qc_soft</code>, <code>ptctestsuite/config/test_names.py</code> sets <code>test_sequence</code> to two <code>dummy_test</code> entries and <code>manual_tests</code> to one dummy prompt; the real lists are commented out. The PTC client only registers <code>dummy_test</code> and <code>temperature</code> (and <code>temperature</code> is the module, not the class, so asking for it would crash). So "the test flow runs" means the plumbing works, not that the tests ran. This runbook runs them by hand instead.</li>
+<li><b>The ALERT script reads the wrong register.</b> <code>alert_assert.py</code> peeks <code>0x80020104</code> (reg 65: timing status and BP_IO) but the alert lines are in <b>reg 66 = <code>0x80020108</code></b> (top_RTL.v: bits 0–6 = 12 V sensors, 8 = 2.5 V, 9 = 3.3 V, 16–18 = OVER_TEMP, 24 = 48 V). It also never sets the LTC2945 ALERT enable register (0x01), so the ALERT pin never moves, it never puts the thresholds back, and the <code>qc_board_tests</code> copy never calls its own function. That is why nobody could get a clean ALERT result. Use the new script (section 3).</li>
+<li><b>The OVER TEMP LED is not wired to the alerts.</b> In top_RTL.v it is reg 11 bit 1 (<code>0x8002002c</code>), set by software. The v1.5 step "the LED lights for any ALARM" cannot pass with this firmware; test the LED by writing the bit.</li>
+<li><b>The AUX LED register (TBD in v1.5) is reg 11 bit 0</b>, the same bit as the XMC JTAG enable. Writing <code>0x1</code> alone holds the XMC (EtherCAT) in reset. Use <code>0x101</code>, and do it after the EtherCAT test.</li>
+<li><b><code>iperf3</code> and <code>fillmem</code> are not in <code>ptc-image-qc</code></b> (section 5.2). Throughput can be done with <code>dd</code> over ssh until the image is rebuilt; the memory test cannot run.</li>
+<li><b>The Yocto image's own <code>ecat_test1b</code> and <code>start_i2c</code> still read bus 0 and write the I2C switch at 0x70 directly.</b> In the Yocto image the switch belongs to the pca9546 driver and its channels are separate buses, so those scripts will most likely print "not readable". <code>qc_soft</code> <code>iv_sensors.py</code> also still uses bus 0. The new script finds the right buses itself.</li>
+<li><b>The temperature test in <code>qc_soft</code> fails good boards:</b> <code>if low &lt; r and r &lt; high: FAIL</code> is inverted.</li>
+<li><b>The "other 4 temperature sensors"</b> (red item in v1.5) are the same addresses 0x48–0x4B on the other I2C switch channel (0x04); <code>ecat_test1b</code> reads both.</li>
+</ol></div>
+
+<h2>2. Which software goes with which PTC image</h2>
+<table>
+<tr><th>PTC runs</th><th>Board test code (on the test stand)</th><th>Commands on the PTC</th><th>I2C buses</th></tr>
+<tr><td>Older PetaLinux image (old firmware, what Adrian and Cameron used for the sensor reads)</td><td><code>git checkout qc_soft &amp;&amp; git checkout qc_old</code> (tag on cffccab: everything on bus 0)</td><td><code>python3 power_on_wib.py</code>, <code>setup_timing.py</code>, <code>start_i2c.py</code>, <code>ecat_test1b.py</code> from <code>qc_firmware/scripts/test_scripts/</code></td><td>bus 0 for everything; switch 0x70 = 0x08 (main) or 0x04 (aux), written by the scripts</td></tr>
+<tr><td>Yocto <code>ptc-image-qc</code> (David's current image, read-only root in RAM)</td><td><code>qc_soft</code> head (129147b: temperature bus 5, EEPROM bus 6)</td><td><code>power_on_wib</code>, <code>setup_timing</code>, <code>start_i2c</code>, <code>ecat_test1b</code>, <code>read_dip_switches</code> (no .py), <code>peek</code>/<code>poke</code>, <code>i2c-tools</code>, <code>openocd</code></td><td>David: IV 0, WIB 2, temperature 5, EEPROM 6. The device tree puts the switch on <code>axi_iic_1</code> with 4 channel buses; check with <code>buses</code> below</td></tr>
+<tr><td>Either</td><td colspan="3"><b>New:</b> <code>qc_firmware/scripts/test_scripts/cli/ptc_qc_cli.py</code> (branch <code>claude/project-thread-71ylw5</code> of <code>mbreilly/PTC-firmware</code>). One file, python3 + i2c-tools + peek/poke only. It finds the switch channel buses from sysfs on the Yocto image, or uses bus 0 and switches 0x70 itself on the old image (<code>--old-image</code>; <code>--main-bus/--aux-bus</code> to force). Prints every reading against the v1.5 limits and, with <code>--serial</code>, appends to <code>/tmp/&lt;serial&gt;_cli.csv</code>. Checked against a simulated board only; <span class="red">not yet run on a PTC</span>: compare the first run with <code>-v</code>, which prints every raw command.</td></tr>
+</table>
+
+<h2>3. Setup on the test stand (both boards)</h2>
+<pre># on the test stand PC (NUC)
+git clone -b claude/project-thread-71ylw5 https://github.com/mbreilly/PTC-firmware.git
+cd PTC-firmware/qc_firmware/scripts/test_scripts/cli
+ssh root@&lt;PTC IP&gt; true                       # PTC IP: DHCP on end1 (Yocto) - read it on the serial console: ip -br addr
+scp ptc_qc_cli.py root@&lt;PTC IP&gt;:/tmp/        # RAM file system: copy again after every reboot
+ssh root@&lt;PTC IP&gt;
+python3 /tmp/ptc_qc_cli.py buses             # step 0: which bus each sensor answers on</pre>
+<p>Expected from <code>buses</code>: main channel answers at 0x48–0x4B, 0x50, 0x67–0x6E; aux channel at 0x48–0x4B, 0x6E, 0x6F. If the Yocto mode reports no channel buses, run <code>i2cdetect -l</code> and <code>i2cdetect -y -r N</code> on each bus, then pass <code>--main-bus/--aux-bus</code>. After each command, copy the CSV off: <code>scp root@&lt;PTC IP&gt;:/tmp/PTC001_cli.csv .</code></p>
+
+<h2>4. Every test, in procedure order</h2>
+<p class="small">"PTC$" = shell on the PTC, "QC$" = shell on the QC board (ssh root@QC board), "NUC$" = test stand PC. Limits are the v1.5 ones; red = still unconfirmed in v1.5. Fill both columns; for many-value rows write PASS/FAIL and keep the CSV.</p>
+<table>
+<thead><tr><th>v1.5</th><th>Test</th><th>How (exact command)</th><th>Expected</th><th>PTC001</th><th>PTC002</th></tr></thead>
+<tr><td class="sec">5.1</td><td>Photo inspection, orientation</td><td>Canon photos front/back into the AOI Parts Mapper (<code>http://128.91.45.130/aoi/</code>), check against BRD006</td><td>no unexplained flags</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.2.3</td><td>QC board power, firmware ID, network</td><td>DVM + meter on 24 V; <code>QC$ peek 0x800201f4</code>; <code>NUC$ ssh root@&lt;QC&gt;</code></td><td class="small">23.5–24.5 V, 350–450 mA <span class="red">(proposed)</span>; ID recorded</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.3</td><td>Power up, no SoM</td><td>48 V on, meter 221; DVM at VP12_LOCAL; 12V_LOCAL LED</td><td>≤ 100 mA; 12.00–12.35 V; on</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.3.1</td><td>DC-DC 0–5: voltage, switching period, WIB_n LED (18 values)</td><td>SWT1 one switch at a time (n+1); DVM at RIPPLE_n; scope AC 20 mV, 2 µs</td><td>12.00–12.35 V; 1.0–1.1 µs; LED on</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.3.2</td><td>SoM install, boot, LEDs, serial, 5 boots, room temp</td><td>scan SoM Data Matrix; 48 V on; <code>minicom -D /dev/ttyUSB0 -b 115200</code>, login root; <code>PTC$ init 0</code>, 60 s off, ×5</td><td>10-digit serial; amber LED blinks; 12V_LOCAL/PG/DONE on; 5/5</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.4.1</td><td>DC-DC load test, converter n = 0–5 (30 values)</td><td><code>PTC$ python3 /tmp/ptc_qc_cli.py power n on</code> (= <code>power_on_wib n on</code>)<br><code>QC$ poke A 0x316; poke A 0x216</code> with <b>A = 0x8002004c − 4n</b> (n=2: <code>0x80020044</code>)<br><code>PTC$ python3 /tmp/ptc_qc_cli.py iv</code> → "WIBn I"; then <code>poke A 0x226 / 0x236 / 0x23e</code>, read again; ripple on scope at 0x23e; <code>poke A 0x0</code> before the next n</td><td>1.4–1.6 / 2.9–3.1 / 4.4–4.6 / 5.9–6.1 A <span class="red">(75% value to confirm)</span>; ≤ 200 mV RMS</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.6</td><td>I2C sensors: 10 IV channels, 8 temperatures, EEPROM, DIP, timing in one go</td><td>all converters on, 25% load on all six (<code>0x216</code> at each A), then<br><code>PTC$ python3 /tmp/ptc_qc_cli.py --serial PTC001 all --room &lt;°C&gt; --load 25</code></td><td>12 V: 12.00–12.35 V, 1.4–1.6 A; SoM ≤ 2 A; 2.5 V 2.4–2.6; 3.3 V 3.2–3.4; temps room ± 5 °C</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.6</td><td>QC board sensors seen from the PTC</td><td><code>PTC$ python3 /tmp/ptc_qc_cli.py qciv --load 25</code> (bus 2, mux 0x70+n, sensor 0x6C−n, as <code>qc_iv_sensors.py</code>)</td><td>12.00–12.35 V, 1.4–1.6 A</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.6</td><td>ALERT lines (10 LTC2945 + 8 TMP117)</td><td><code>PTC$ python3 /tmp/ptc_qc_cli.py --serial PTC001 alert</code> (section 5.1)</td><td>every row PASS; reg 66 after = before</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.6</td><td>OVER TEMP LED</td><td><code>PTC$ python3 /tmp/ptc_qc_cli.py led overtemp on</code> … <code>off</code></td><td>red LED on, then off</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.6</td><td>Memory test</td><td><span class="red">cannot run: no fillmem (or memtester) in the image</span>; see 5.2</td><td>—</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.7</td><td>Crate address DIP, 8 switches</td><td>SWT2 switch n+1 ON alone, then <code>PTC$ read_dip_switches</code> or <code>python3 /tmp/ptc_qc_cli.py dip --expect 10000000</code> (1 moves right); look at the crate address LED</td><td>matching string; LED n on. <span class="red">Needs PTC firmware from 4 Dec; older firmware reads all ON</span></td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.7</td><td>EEPROM unique ID</td><td><code>PTC$ python3 /tmp/ptc_qc_cli.py eeprom</code> (by hand: <code>i2cget -y 6 0x50 0xfa i 6</code>; old image bus 0)</td><td>12 hex digits, record as eeprom_serial</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.8</td><td>MCU programming: JTAG, in situ</td><td>Windows: DAVE "Debug" with XMC Link on J14; <code>PTC$ openocd -f ptc-flash.cfg -c "set FIRMWARE { /home/root/xmc4300_firm.elf }"</code> <span class="red">(check the .cfg and .elf are on the image; copy them to /tmp if not)</span></td><td>PASS/PASS</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.8</td><td>EtherCAT: LINK LED, Op mode, lost frames, debug LEDs, RUN LED</td><td>TwinCAT: Device 1 → Scan → Online → Free-Run → Op</td><td>0 lost frames; ERR/LINKB green, PHY LED2 blinking</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.9</td><td>Timing RX on the PTC + LINK/RX LEDs</td><td>timing master set up (dtsbutler ×4), then <code>PTC$ python3 /tmp/ptc_qc_cli.py timing</code> (= <code>setup_timing</code> + reset; prints SFP status and decodes the endpoint state)</td><td>reg 65 = <code>0x18xxxxxx</code> (state 0x8, lock 1)</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.9</td><td>Timing lock on the QC board</td><td><code>QC$ poke 0x80020004 0x400; poke 0x80020004 0x0; peek 0x80020104</code> (slot select needs the WIB emulation firmware)</td><td><code>0x18000000</code></td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.9</td><td>TX round trip + TX LED</td><td><code>NUC$ dtsbutler -c local.xml mst MST_FMC align measure-delay 0</code></td><td>~100 ticks <span class="red">(no limit)</span></td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.9</td><td>Priority encoder, WIB I2C</td><td><span class="red">needs the WIB emulation QC firmware (PR #4, built 7 Dec, not on an SD card yet) or a real WIB in a crate (Adrian's Friday setup)</span>; commands in v1.5 5.9</td><td>see v1.5 table</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.10</td><td>GbE LINK LED, ping</td><td><code>NUC$ ping -c 20 &lt;PTC IP&gt;</code></td><td>0% loss; record avg ms</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.10</td><td>Throughput</td><td>until iperf3 is in the image: <code>NUC$ dd if=/dev/zero bs=1M count=1000 | ssh root@&lt;PTC IP&gt; "cat &gt; /dev/null"</code> (dd prints MB/s). With iperf3: <code>PTC$ iperf3 -s</code>, <code>NUC$ iperf3 -c &lt;PTC IP&gt;</code></td><td>&gt; 12.5 MB/s</td><td class="rec"></td><td class="rec"></td></tr>
+<tr><td class="sec">5.10</td><td>AUX LED (after EtherCAT)</td><td><code>PTC$ python3 /tmp/ptc_qc_cli.py led aux on</code> … <code>off</code> (writes 0x101 to reg 11)</td><td>LED on, then off</td><td class="rec"></td><td class="rec"></td></tr>
+</table>
+
+<h2>5. Open items from the Slack thread</h2>
+
+<h3>5.1 ALERT test as a standalone script</h3>
+<p><code>python3 /tmp/ptc_qc_cli.py alert</code> does, for each LTC2945 (0x67–0x6D and 48 V 0x6E on the main channel, 2.5 V 0x6E and 3.3 V 0x6F on the aux channel): save the ALERT mask and the max-VIN threshold, set the threshold to ~0 V, enable the ALERT pin on max-VIN (register 0x01 = 0x08), check the sensor's FAULT register (0x03) bit 3 and the expected bit of reg 66 changing, then restore the threshold and mask, clear the fault and check reg 66 is back. For each TMP117 it sets the high limit (0x02) to 0 °C for one conversion, looks for a change in reg 66 bits 16–18, and puts the old limit back. It works on the old image too (<code>--old-image</code>). The same thing by hand for one sensor (Yocto, main channel on bus 6 in this example; old image: <code>i2cset -y 0 0x70 0x08</code> first and use bus 0):</p>
+<pre>PTC$ peek 0x80020108                       # reg 66 before
+PTC$ i2cset -y 6 0x67 0x24 0x00; i2cset -y 6 0x67 0x25 0x10   # max VIN threshold ~ 0 V
+PTC$ i2cset -y 6 0x67 0x01 0x08            # ALERT pin on max-VIN fault
+PTC$ i2cget -y 6 0x67 0x03                 # FAULT: bit 3 (0x08) set
+PTC$ peek 0x80020108                       # bit 0 (sensor 0x67) has changed
+PTC$ i2cset -y 6 0x67 0x01 0x00; i2cset -y 6 0x67 0x24 0xff; i2cset -y 6 0x67 0x25 0xf0; i2cset -y 6 0x67 0x03 0x00
+PTC$ peek 0x80020108                       # back to the value before</pre>
+<p class="small">top_RTL.v stores the inverted pin with the comment "low = alert", so the script accepts a change in either direction and prints it (e.g. <code>0-&gt;1-&gt;0</code>); record the direction once. Which TMP117 drives which of the 3 OVER_TEMP lines is not in the repo; the script prints the bit.</p>
+
+<h3>5.2 iperf3 (and the memory test) missing from the Yocto image</h3>
+<p>Confirmed: <code>meta-ptc-software/recipes-core/images/ptc-image-qc.bb</code> installs no <code>iperf3</code>, and nothing provides <code>fillmem</code> for <code>ptctestclient/ptctests/memory.py</code>. Both are in meta-openembedded's <code>meta-oe</code> (<code>recipes-benchmark/iperf3</code>, <code>recipes-benchmark/memtester</code>), which the build already needs for the meta-python packages in <code>ptctestclient.bb</code>. Add to <code>ptc-image-qc.bb</code> and rebuild:</p>
+<pre>IMAGE_INSTALL:append = " iperf3 memtester "
+$ bitbake ptc-image-qc     # then copy the new image.ub to the BOOT partition</pre>
+<p>Then the memory test becomes <code>PTC$ memtester 256M 1</code> (the root file system is in RAM; leave room), and <code>memory.py</code> should call <code>memtester</code> instead of <code>fillmem</code>. Until then use the <code>dd | ssh</code> throughput command above (ssh encryption costs CPU on the PTC, so this under-reads; 12.5 MB/s should still pass), or <code>nc</code>, which is in the image.</p>
+
+<h3>5.3 Timing failure: what to check, in order</h3>
+<ol>
+<li><b>Where the endpoint stops.</b> <code>ptc_qc_cli.py timing</code> prints reg 65's state nibble (bits 24–27). 0x1 = no signal from the SFP (fiber, SFP not seated, wrong cage, TX/RX swapped); 0x2 = no CDR lock (wrong rate or the master is not sending); 0x3–0x7 = link up but no valid timing stream (master not configured, or a protocol mismatch between master and endpoint firmware); 0xC–0xE = errors after lock. <span class="small">(State names are the usual DUNE timing endpoint codes; check them against the endpoint firmware David builds with.)</span></li>
+<li><b>SFP status.</b> The same command prints reg 64 (<code>0x80020100</code>): TX_FAULT, LOS and PRESENT_N for SFP0–2 must all be 0 on the timing SFP.</li>
+<li><b>Timing master.</b> Reprogrammed after every power cycle? <code>ping 192.168.200.16</code>, then the 4 <code>dtsbutler</code> commands again (reset, synctime, EPT reset, control-timestamp-broadcast). The master firmware is the 2022 <code>nocdr_integration/b0</code> ouroboros build; if the PTC endpoint in David's firmware is newer, ask him whether the two still talk the same protocol version.</li>
+<li><b>Jumper JT11 at 2–3</b> and the right PTC firmware for the image (old firmware with the old image; <code>setup_timing</code> writes reg 1 = <code>0x00010400</code> then <code>0x00010000</code>, the same in both).</li>
+<li><b>QC board side and round trip</b> need the QC board endpoint and a return path: with the old QC firmware only slot 0 is wired, the slot select and priority tests need the WIB emulation firmware, or use the real WIB + PTB + fake crate as Adrian plans.</li>
+</ol>
+
+<h3>5.4 WIB2 current draw failure: what to check</h3>
+<ol>
+<li><b>Which reading failed:</b> the PTC sensor 0x69 (<code>ptc_qc_cli.py iv</code>), the QC board sensor for WIB2 (mux 0x72, sensor 0x6A: <code>ptc_qc_cli.py qciv</code>), or the 48 V meter step (~0.4–0.5 A per 1.5 A at 12 V)? If the QC board sensor and the 48 V step agree and only 0x69 is off, the PTC measurement is wrong; if all three agree, the load really is different.</li>
+<li><b>Right register:</b> converter 2's load is <code>0x80020044</code> (registers run backwards: 0x8002004c − 4n). <code>0x80020040</code> loads converter 3.</li>
+<li><b>Ratio to expected:</b> about 2× or 0.5× points at the 5 mΩ sense resistor (wrong value or stuffing); about 0 means no load (PWM line, load MOSFET, LOAD_EN on the QC board, Samtec contact). Measure across the sense resistor with the DVM: 1.5 A gives 7.5 mV.</li>
+<li><b>Swap boards:</b> if PTC001 and PTC002 both fail on WIB2, it is the QC board's channel 2; if only one, it is that PTC (sense resistor, converter 2, connector).</li>
+<li><b>Photos:</b> open the board's check in the AOI Parts Mapper and look at the sense resistor and converter parts on WIB2's 12 V path (the PTC002 vs BRD006 check still has an open question about RB9/RB13 not stuffed; see whether they sit on this path).</li>
+</ol>
+
+<h3>5.5 HWDB upload times out only on the NUC</h3>
+<p>The suite posts to <code>https://dbwebapi2.fnal.gov:8443/cdbdev/api/v1</code> (the development HWDB; production is <code>/cdb/api/v1</code>, same host and port) with <code>httpx</code>, whose default timeout is 5 s and which follows <code>HTTP(S)_PROXY</code> variables. David's laptop works on the same cables, so look at the NUC's own setup. On the NUC, in the suite's venv:</p>
+<pre>date -u; timedatectl | grep -i sync                    # clock (TLS and token checks)
+env | grep -i proxy; grep -i proxy /etc/environment     # a proxy setting the laptop does not have
+getent ahosts dbwebapi2.fnal.gov                        # IPv4 and IPv6 answers, and how long it takes
+ip route get $(getent ahostsv4 dbwebapi2.fnal.gov | awk 'NR==1{print $1}')
+                                                        # must leave by the building NIC, not the test-stand NIC (192.168.x)
+ip route | grep default                                 # two default routes? the test-stand DHCP may add one
+nc -vz -w 5 dbwebapi2.fnal.gov 8443                     # is port 8443 open from the NUC's network?
+curl -4 -sv -o /dev/null --max-time 30 -w 'dns %{time_namelookup} tcp %{time_connect} tls %{time_appconnect} total %{time_total}\n' \
+  -H "Authorization: Bearer $(cat /run/user/$(id -u)/bt_u$(id -u))" \
+  https://dbwebapi2.fnal.gov:8443/cdbdev/api/v1/component-types/D08104300001
+curl -6 ... (same)                                      # IPv6 broken on the NUC = slow fallback
+tracepath -n dbwebapi2.fnal.gov; ping -M do -s 1472 -c 3 dbwebapi2.fnal.gov   # MTU black hole (TLS hangs after hello)
+openssl s_client -connect dbwebapi2.fnal.gov:8443 -servername dbwebapi2.fnal.gov &lt;/dev/null | head
+python -c "import httpx; print(httpx.get('https://dbwebapi2.fnal.gov:8443/cdbdev/api/v1/component-types/D08104300001', timeout=60))"</pre>
+<p>Reading the result: <code>nc</code> fails = port 8443 blocked on the NUC's network or a host firewall (<code>sudo ufw status</code>); <code>ip route get</code> shows the test-stand interface = fix the routes; curl works but slowly (dns or tls &gt; 5 s) = raise the timeout in <code>hwdb.py</code> (<code>httpx.AsyncClient(timeout=30)</code>) and fix DNS/IPv6; TLS stalls after the client hello = MTU (try <code>sudo ip link set &lt;if&gt; mtu 1400</code>). Also check the token path: <code>parameters.py</code> hard-codes <code>/run/user/1000/bt_u1000</code>, so a NUC user whose uid is not 1000 has no token there.</p>
+
+<h2>6. Still not possible this week</h2>
+<ul>
+<li>Priority encoder and WIB I2C checks: need the WIB emulation QC firmware on an SD card, or the real WIB/PTB crate.</li>
+<li>Memory test: needs <code>memtester</code> (or <code>fillmem</code>) in the image.</li>
+<li>OVER TEMP LED from a real alert: firmware does not link them; only the software LED test is possible.</li>
+<li>Limits still red in v1.5: QC board 24 V current, boot current, 75% load value, RTT.</li>
+</ul>
+<p class="small">Sources: <code>anikolica/PTC-firmware</code> qc_soft 129147b, tag qc_old (cffccab), 0559304 test scripts; <code>mbreilly/PTC-firmware</code> master 86a1538 (top_RTL.v from David's fbb4c30); <code>ddrobner/meta-ptc</code> 4644294; LTC2945 register map (Linux <code>drivers/hwmon/ltc2945.c</code>); DUNE HWDB REST API lesson (dune.github.io/computing-HWDB). The script and this runbook's source are in <code>mbreilly/PTC-firmware</code>, branch <code>claude/project-thread-71ylw5</code>.</p>
+</body></html>
