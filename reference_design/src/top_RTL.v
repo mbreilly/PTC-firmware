@@ -114,6 +114,7 @@ module top_RTL(
     wire [2:0]      wib_rx_sel_out;
     wire [2:0]      wib_rx_sel_in;
     wire [7:0]      crate_addr_out;
+    wire [7:0]      crate_addr_in;
     wire cpu_tms_out;
     wire cpu_tck_out;
     wire xmc_tdo_n;
@@ -196,6 +197,8 @@ module top_RTL(
     assign reg_ro_out [ 2 * 32 +  9] = ~VP3V3_ALERT;                  // low = alert
     assign reg_ro_out [ 2 * 32 + 18 :  2 * 32 + 16] = ~OVER_TEMP;     // low = alert
     assign reg_ro_out [ 2 * 32 + 24] = ~VP48_IV_ALERT;                // low = alert
+    // DIP switches
+    assign reg_ro_out [3 * 32 + 31 : 3 * 32 + 24] = crate_addr_in;
     //
     assign reg_ro_out [ 62 * 32 +  0] = mmcm0_locked; // TEST
     assign reg_ro_out [ 63 * 32 +  31 : 63 * 32 +  0] = 32'hdeadbeef; // TEST
@@ -246,14 +249,14 @@ module top_RTL(
     // NOTE: Jan 2023 PTCv4 only reads DIP settings in by default
     //       Future versions may have ability to drive address onto PTB
     IOBUF addroe_buf (.T(~crate_addr_en), .I(1'b0), .O(), .IO(CRATE_ADDR_OE));
-    IOBUF addr_buf0 (.T(~crate_addr_en), .I(crate_addr_out[0]), .O(), .IO(CRATE_ADDR[0]));
-    IOBUF addr_buf1 (.T(~crate_addr_en), .I(crate_addr_out[1]), .O(), .IO(CRATE_ADDR[1]));
-    IOBUF addr_buf2 (.T(~crate_addr_en), .I(crate_addr_out[2]), .O(), .IO(CRATE_ADDR[2]));
-    IOBUF addr_buf3 (.T(~crate_addr_en), .I(crate_addr_out[3]), .O(), .IO(CRATE_ADDR[3]));
-    IOBUF addr_buf4 (.T(~crate_addr_en), .I(crate_addr_out[4]), .O(), .IO(CRATE_ADDR[4]));
-    IOBUF addr_buf5 (.T(~crate_addr_en), .I(crate_addr_out[5]), .O(), .IO(CRATE_ADDR[5]));
-    IOBUF addr_buf6 (.T(~crate_addr_en), .I(crate_addr_out[6]), .O(), .IO(CRATE_ADDR[6]));
-    IOBUF addr_buf7 (.T(~crate_addr_en), .I(crate_addr_out[7]), .O(), .IO(CRATE_ADDR[7]));
+    IOBUF addr_buf0 (.T(1'b1), .I(crate_addr_out[0]), .O(crate_addr_in[0]), .IO(CRATE_ADDR[0]));
+    IOBUF addr_buf1 (.T(1'b1), .I(crate_addr_out[1]), .O(crate_addr_in[1]), .IO(CRATE_ADDR[1]));
+    IOBUF addr_buf2 (.T(1'b1), .I(crate_addr_out[2]), .O(crate_addr_in[2]), .IO(CRATE_ADDR[2]));
+    IOBUF addr_buf3 (.T(1'b1), .I(crate_addr_out[3]), .O(crate_addr_in[3]), .IO(CRATE_ADDR[3]));
+    IOBUF addr_buf4 (.T(1'b1), .I(crate_addr_out[4]), .O(crate_addr_in[4]), .IO(CRATE_ADDR[4]));
+    IOBUF addr_buf5 (.T(1'b1), .I(crate_addr_out[5]), .O(crate_addr_in[5]), .IO(CRATE_ADDR[5]));
+    IOBUF addr_buf6 (.T(1'b1), .I(crate_addr_out[6]), .O(crate_addr_in[6]), .IO(CRATE_ADDR[6]));
+    IOBUF addr_buf7 (.T(1'b1), .I(crate_addr_out[7]), .O(crate_addr_in[7]), .IO(CRATE_ADDR[7]));
     
     // MUX between endpoint output (default) and PLL-based clocks (reg sel when no timing system)
     BUFGMUX ts_clk_mux2x (.I0(clk125_from_ts), .I1(), .S(1'b0), .O(clk125));   
