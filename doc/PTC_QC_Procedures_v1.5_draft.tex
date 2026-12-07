@@ -66,7 +66,7 @@ v1.1 & 2026-03-26 & A. Nikolica & Corrections in dune-daq section \\
 v1.2 & 2026-04-01 & A. Nikolica & Clarifications in 4.2.2 and 4.4.5 for timing tests \\
 v1.3 & 2026-05-28 & C. Zuschmidt & Modified testing based on first runthrough of procedures \\
 v1.4 & 2026-09-30 & C. Zuschmidt & Integrated procedure for automated tests; testing redundancies not yet removed until further finalization \\
-v1.5 & 2026-12-03 & Penn PTC production & DRAFT. Data to record added to every step, with a summary table (Section~\ref{app:data}); steps corrected from the production test runs of Oct--Nov 2026; retests and repairs (Section~\ref{section:repairs}). Updated 2026-12-03: current meter for the 48\,V and 24\,V supplies, WIB emulation checks (pending the new QC firmware), alert test on the PTC, open items for the production design files, the EtherCAT master and the HWDB account. Open items in \textcolor{red}{red}. Not approved. \\
+v1.5 & 2026-12-07 & Penn PTC production & DRAFT. Data to record added to every step, with a summary table (Section~\ref{app:data}); steps corrected from the production test runs of Oct--Nov 2026; retests and repairs (Section~\ref{section:repairs}). Updated 2026-12-03: current meter for the 48\,V and 24\,V supplies, WIB emulation checks (pending the new QC firmware), alert test on the PTC, open items for the production design files, the EtherCAT master and the HWDB account. Updated 2026-12-07: PTC QC image (Yocto) on the SD card with its commands and I2C bus numbers, crate address read by the PTC, AOI inspection result, label printers. Open items in \textcolor{red}{red}. Not approved. \\
 \hline
 
 \end{tabularx}
@@ -205,7 +205,7 @@ The QC board is the main test structure which PTC plugs into. All the associated
         \hline
         205 & Digital volt meter (DVM) (at Penn: Fluke handheld) &  For probing test points\\ 
         \hline
-        206 & Linux machine  &  For test scripts, timing server, HWDB \\ 
+        206 & Linux machine  &  For test scripts, timing server, HWDB, and the AOI Parts Mapper and label designer (item 102, 104; today on the lab server, to be installed on this machine as well). The Canon camera (101), code scanner (103) and label printers (104) connect to it \\ 
         \hline
         207 & 3x Ethernet cables  &  For QC board, PTC GbE connection, and EtherCAT connection \\ 
         \hline
@@ -552,7 +552,7 @@ The first step of a board run. Wear all PPE. Take the photos off the test stand,
         \item Turn the board over top to bottom (the D-sub and SFP cages end up at the bottom) without moving the camera or the lights, and take the back photo.
         \item Name each file with the serial number, the side and the date, and record the file names.
     \end{enumerate}
-    \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and the production BOM to find every polarised part (\textcolor{red}{until the production files arrive, ptc4a\_v1j and the preproduction BOM}). For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The check can be done by eye or with the AOI Parts Mapper (item 102), which marks every polarised part on the photo, flags the ones that differ from the reference board and keeps the answers with the board serial. The orientation check helps the photo inspection below; it does not replace it.
+    \item \textbf{Orientation check.} After each photo, compare every polarised part on that side with the same part in the reference board photo: tantalum and polymer capacitors ([+] marker or band), diodes (band), LEDs (cathode mark) and ICs (pin 1 dot or marking). Use the board's assembly drawing (or ODB++ design) and the production BOM to find every polarised part (\textcolor{red}{until the production files arrive, ptc4a\_v1j and the preproduction BOM}). For each part that is not right, record its reference designator, the kind of part and what is wrong (reversed, missing, wrong part, damaged). A side with any part not right is FAIL. The check can be done by eye or with the AOI Parts Mapper (item 102), which marks every polarised part on the photo, flags the ones that differ from the reference board and keeps the answers with the board serial. The orientation check helps the photo inspection below; it does not replace it. With the AOI Parts Mapper, run an inspection of the board (its serial and both photos): the result is PASS, FAIL or NEEDS A LOOK. Answer every flagged part until it is PASS or FAIL, and keep its report. Parts hidden under tape or a label are answered \emph{covered}: they are not a fault, but the part is still checked on the other boards. LEDs stay in the orientation check like every other polarised part.
     \item Inspect the front and back photos of each assembled PCB, zoomed in on screen or in the AOI Parts Mapper (102), according to the check list provided on \href{https://docs.google.com/spreadsheets/d/10I7u4FrWQXx4R3NOPhapa5DsjlLhDk9keJTLW0Wgq5A/edit?gid=0#gid=0}{GoogleDoc} and fill the form. Use the provided reference PCB to make a judgment on various check items. Record any problems in the “Notes” section in the form. If defects are found, notify the QC representative. The checklist is reporduced here for clarity:
       \begin{enumerate}
             \item Missing solder joints, particularly on through-hole components that also have surface-mount (SMD) pins
@@ -579,6 +579,7 @@ Any assembled PCBs rejected from the visual inspection process and placed in the
 \texttt{orientation\_\allowbreak{}back} & Polarised parts on the back the right way round & PASS/FAIL & Check & Sheet\\
 \texttt{not\_\allowbreak{}correct} & For each part that is wrong: reference designator, kind of part, what is wrong (reversed, missing, wrong part, ...) & list & Info & Sheet\\
 \texttt{visual\_\allowbreak{}checklist} & Photo inspection checklist items (a)--(f), one result each & PASS/FAIL each & Check & Sheet\\
+\texttt{aoi\_\allowbreak{}inspection} & AOI Parts Mapper inspection of the board: result and report (file name) & PASS/FAIL & Check & Sheet\\
 \texttt{defects} & Each defect: written description and close-up photo (file name) & text + image & Info & Sheet\\
 \end{tabularx}
 \end{datarec}
@@ -660,7 +661,7 @@ dtsbutler -c local.xml mst MST_FMC control-timestamp-broadcast
 \subsubsection{Preparing a DUT for Testing}
 \label{section:dut_setup}
 
-\textbf{Serial labels.} Before a batch of new boards is tested, print a serial label for each board (a 2D code with the serial printed beside it) and stick one on each board. Use the next serials that are not yet in the HWDB and have not been printed before, and keep a log of the serials printed. The serial format is PTC followed by three digits, for example PTC001.
+\textbf{Serial labels.} Before a batch of new boards is tested, print a serial label for each board (a 2D code with the serial printed beside it) and stick one on each board. Use the next serials that are not yet in the HWDB and have not been printed before, and keep a log of the serials printed. The serial format is PTC followed by three digits, for example PTC001. Print them from the label designer (item 104): the 10\,mm serial template on the QL-810W, or the serial template on the PT-D600 (TZe tape, printed as a chain). Scan the first label of each batch with the code scanner (103) before sticking them on; the small rectangular code on 6\,mm tape is read by the scanner but not by most phones.
 
 \textbf{Start of the board run.} Record the tester's name and scan the board's serial label first, so that every later value is filed under it. Then look the serial up in the HWDB and the spreadsheet:
 \begin{itemize}
@@ -678,18 +679,16 @@ Before the first run of a shift, check that the HWDB can be reached and that the
         \item Next, slide the first PTC DUT to the QC board as per Figure~\ref{qc_test_stand_close}, inserting into the black guardrails, and ensuring that you press the DUT firmly and with even pressure so that the Samtec connectors mate flush with the QC board.
         \item Next, power on the QC board:
             \begin{enumerate}
-                \item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board. Once the QC board is up, \texttt{peek 0x800201f4} on it reads the firmware ID: \texttt{0x5143xxxx} for the WIB emulation firmware (\texttt{0x51430003} for its first version); record it. \textcolor{red}{Pending: the WIB emulation firmware (ptc-firmware PR \#4) has not been built and bench tested yet; the current QC firmware has no ID register.}
+                \item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board. Once the QC board is up, \texttt{peek 0x800201f4} on it reads the firmware ID: \texttt{0x5143xxxx} for the WIB emulation firmware (\texttt{0x51430003} for its first version); record it. \textcolor{red}{Pending: the WIB emulation firmware builds cleanly in Vivado 2022.2 (bitstream and XSA, December 2026), but its QC board boot image (BOOT.BIN) has not been made and it has not been tested on the bench; the current QC firmware has no ID register.}
                 \item Power on the QC board by turning on the 24V lab supply. Initial current consumption should be about 400mA. Once the amber LED is blinking, record the voltage (DVM, 205, at the QC board supply input) and the current (DC current meter, 221). \textcolor{red}{Proposed limits 23.5--24.5\,V and 350--450\,mA, to be confirmed.} After a few seconds, the amber LED on the Enclustra board will start blinking at a few Hz and remain blinking. If the amber LED is solid on, or fails to come on, contact a UPenn electronics engineer for assistance.
                 \item Establish an Ethernet connection with the QC board. It should come up as 192.168.200.10 on the network. \textcolor{red}{(Open: Section~\ref{section:automated_test} uses 192.168.20.101 for the QC board and 192.168.20.100 for the PTC; one set of addresses should be chosen.)} Record whether the QC board answers. You can ssh into the QC board as user root. \textbf{Note:} if the Ethernet connection fails to link, the serial UART can be used to diagnose. It will come up as /dev/ttyUSB[x], where x is typically 0 or 1 (since there are two serial interfaces in the system -- PTC and QC board). The settings should be: 115,200 baud, 8 bits, no parity bits, 1 stop bit, no hardware flow control. Consult a UPenn electronics engineer for assistance if the link fails.
                 \item Turn on the 12V to the QC board heatsink fans. They have their own supply (202; at Penn the TDK-Lambda SWS150-12 on outlet \#8 of the network power switch).
             \end{enumerate}
         \item Next, prepare the bootable SD card for the DUT (these steps are listed on the github page for the PTC firmware, but are repeated here for clarity):
             \begin{enumerate}
-                \item There will be a standard reference image for the firmware. The image consists of 4 files, explained below.
-                \item Ensure that the networking-stack package is enabled for later ethernet testing
-                \item Format the SD card by using \texttt{sudo gparted} to create two partitions on an SDHC micro-SD card: a 256MB FAT32 partition named BOOT, and the remainder of the disk should be an EXT4 partition called ROOT.
-                \item Copy the following files to the BOOT partition: BOOT.bin, image.ub, boot.scr. These files load the FPGA image, and start the initial Linux boos.
-                \item Copy the file rootfs.tar.gz to the ROOT partition. Then \texttt{gunzip} and \texttt{tar -xvf} the file to uncompress the entire contents. This is the root filesystem.
+                \item Use the PTC QC image (Yocto image \texttt{ptc-image-qc}, from the meta-ptc layer). It holds the PTC firmware, Linux, the test client used by the automated suite, \texttt{peek}/\texttt{poke}, \texttt{i2c-tools} and the PTC commands \texttt{power\_on\_wib}, \texttt{setup\_timing}, \texttt{ecat\_test1b}, \texttt{start\_i2c} and \texttt{read\_dip\_switches}. The automated tests expect this image: its I2C bus numbers differ from the older PetaLinux image (Section~\ref{section:i2c_tests}).
+                \item Format an SDHC micro-SD card with a FAT32 partition named BOOT (\texttt{sudo gparted}) and copy to it: BOOT.bin, image.ub and boot\_sd.scr. image.ub holds the kernel and the whole root file system, which is read only and kept in memory, so nothing written on the PTC survives a reboot and no ROOT partition is needed. \textcolor{red}{To confirm with D. Drobner: the exact SD card layout and where the released image files are kept; record the image version used.}
+                \item At power on the PTC shows a boot menu for 10 seconds; the default (network boot) falls back to the SD card when no boot server answers, so the first boot takes a little longer.
             \end{enumerate}
         \item Next, insert the SD card prepared in the previous step into the PTC's SD card slot. Ensure the SD card clicks firmly into place with little force. Use tweezers if necessary. If the SD card is not engaging, it may be inserted upside down. Do not force the card.
         \item Next, install the jumpers and prep the board:
@@ -735,9 +734,10 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
 \texttt{prep\_\allowbreak{}ptc\_\allowbreak{}seated} & PTC seated in the guardrails, Samtec connectors flush & PASS/FAIL & Check & Sheet\\
 \texttt{prep\_\allowbreak{}qc\_\allowbreak{}board\_\allowbreak{}power} & QC board 24\,V supply: voltage on the DVM, current on the DC current meter (221; the supply has no display); amber LED blinking & V and mA; \textcolor{red}{23.5--24.5\,V, 350--450\,mA} & Reading & Sheet\\
 \texttt{prep\_\allowbreak{}qc\_\allowbreak{}board\_\allowbreak{}network} & QC board answers on the network (ssh) & PASS/FAIL & Check & Sheet\\
-\texttt{prep\_\allowbreak{}qc\_\allowbreak{}firmware\_\allowbreak{}id} & QC board firmware ID (peek 0x800201f4) & hex; 0x5143xxxx \textcolor{red}{(pending the WIB emulation build)} & Reading & Sheet\\
+\texttt{prep\_\allowbreak{}qc\_\allowbreak{}firmware\_\allowbreak{}id} & QC board firmware ID (peek 0x800201f4) & hex; 0x5143xxxx \textcolor{red}{(pending the WIB emulation boot image and bench test)} & Reading & Sheet\\
 \texttt{prep\_\allowbreak{}fans\_\allowbreak{}on} & 12\,V fan supply on & PASS/FAIL & Check & Sheet\\
 \texttt{prep\_\allowbreak{}sd\_\allowbreak{}card} & SD card clicked into the PTC & PASS/FAIL & Check & Sheet\\
+\texttt{prep\_\allowbreak{}ptc\_\allowbreak{}image} & PTC QC image on the SD card (ptc-image-qc), its version or build date & text & Info & Sheet\\
 \texttt{prep\_\allowbreak{}jumpers} & JT9, JT10, JT11 at 2--3, no other jumpers & PASS/FAIL & Check & Sheet\\
 \texttt{prep\_\allowbreak{}dip\_\allowbreak{}film\_\allowbreak{}removed} & Film removed from SWT1 and SWT2 & PASS/FAIL & Check & Sheet\\
 \end{tabularx}
@@ -850,10 +850,11 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
 \label{section:load_tests}
     \begin{enumerate}
         \item \textbf{Setup} Boot up the DUT again while it is plugged into the powered-on QC board. Now commands will be issued on the DUT and QC board to exercise different loads.
-        \item \textbf{Turn on PTC} While ssh'd into the DUT, type \texttt{python3 power\_on\_wib.py 0 on} for the first DC-DC converter.
+        \item \textbf{Turn on PTC} While ssh'd into the DUT, type \texttt{power\_on\_wib 0 on} for the first DC-DC converter (on the older PetaLinux image: \texttt{python3 power\_on\_wib.py 0 on}).
         \item \textbf{Enable PWM driver} While ssh'd into the QC board, type \texttt{poke 0x8002004c 0x316} followed by the value \texttt{0x216}. This sets the PWM driver to 2MHz and 25\% duty cycle. It can be tested by measuring the PWM probe point. 
-        \item \textbf{Measure current draw} Read the 12V load current of the converter from its PTC current sensor (0x67 for converter 0, 0x67+n for converter n; for example in the output of \texttt{ecat\_test1b.py}, Section~\ref{section:i2c_tests}) and record it. It should be about 1.5A. As a cross-check, the 48V current on the DC current meter (221) rises by roughly 0.4--0.5A (1.5A at 12V is 0.375A at 48V, plus the converter losses). \textcolor{blue}{\textbf{Acceptance criteria: $1.5A\pm100mA$}}.
-        \item \textbf{Repeat with other load values} The values of \texttt{0x226, 0x236, 0x23e} will test 50\%, 75\%, and approximately 100\% load on the converter. Do not leave tests over 50\% running for more than a few minutes. Confirm the corresponding current draws are 3A, 5.5A, and 6A, and record each. \textcolor{red}{To confirm: the 75\% value. In proportion to 1.5A at 25\% it would be 4.5A, the limit used in the Data to record box; v1.4 says 5.5A.} \textcolor{blue}{\textbf{Acceptance criteria: $3A\pm100mA$, $5.5A\pm100mA$, $6A\pm100mA$}}.
+        \item \textbf{Measure current draw} Read the 12V load current of the converter from its PTC current sensor (0x67 for converter 0, 0x67+n for converter n; for example in the output of \texttt{ecat\_test1b}, Section~\ref{section:i2c_tests}) and record it. It should be about 1.5A. As a cross-check, the 48V current on the DC current meter (221) rises by roughly 0.4--0.5A (1.5A at 12V is 0.375A at 48V, plus the converter losses). \textcolor{blue}{\textbf{Acceptance criteria: $1.5A\pm100mA$}}.
+        \item \textbf{Repeat with other load values} The values of \texttt{0x226, 0x236, 0x23e} will test 50\%, 75\%, and approximately 100\% load on the converter. Do not leave tests over 50\% running for more than a few minutes. Confirm the corresponding current draws are 3A, 4.5A, and 6A, and record each. \textcolor{blue}{\textbf{Acceptance criteria: $3A\pm100mA$, $4.5A\pm100mA$, $6A\pm100mA$}}.
+        \textcolor{red}{To confirm: v1.4 gives 5.5A at 75\% load; 4.5A is in proportion to 1.5A at 25\%.}
         \item \textbf{Measure voltage ripple} At the highest load, measure the test point RIPPLE\_0 with the scope set on 200mV scale, 200ns period, and AC coupling, and record the AC ripple with an RMS measurement. Measure promptly, as loads over 50\% should not run for more than a few minutes. \textcolor{blue}{\textbf{Acceptance criteria: $\leq 200mV$ RMS}}. An example is shown in Figure~\ref{dcdc_ripple}.
             \begin{figure}[h!]
                 \centering             
@@ -893,7 +894,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
                 \item \texttt{python -m ptctestsuite}
             \end{enumerate}  
         \item \textbf{Confirm network parameters} in ptctestsuite/config/parameters.py match the bench: PTC at 192.168.20.100, WebSocket port 8765
-        \item \textbf{Authenticate to the HWDB.} On launch, the suite runs htgettoken against htvaultprod.fnal.gov. Follow the printed instructions to log in with your Fermilab Services account. \textcolor{red}{Open: nobody at Penn has a Fermilab Services account yet. Until one is set up the suite cannot upload; keep every record and the photos and upload them later (Section~\ref{section:dut_setup}).} 
+        \item \textbf{Authenticate to the HWDB.} On launch, the suite runs htgettoken against htvaultprod.fnal.gov. Follow the printed instructions to log in with your Fermilab Services account. \textcolor{red}{Open: the project has HWDB access, but each tester needs a Fermilab Services account to log in, and the Penn testers do not have one yet. Until they do, the suite cannot upload; keep every record and the photos and upload them later (Section~\ref{section:dut_setup}).} 
         \item Note: \textbf{Board network bring-up.} The suite opens the serial port (/dev/ttyUSB0), logs into the PTC, and assigns eth1 its IP. Note: if it reports a failure on the default port, enter an alternate (e.g. /dev/ttyUSB1) when prompted, but confirm it’s PTC serial. If it fails again it logs PTC Network Configuration Failed! and aborts the session. 
         \item \textbf{Client launch}. The suite SSHes into the DUT and starts ptctestclient, then waits up to 20 seconds for the client's Server Listening message. Note: if the client does not report ready in time, the session logs a critical error and the WebSocket connection will fail. \textcolor{blue}{\textbf{Acceptance criteria: [PASS/FAIL]}}.
         \item \textbf{Automated tests run.} The suite connects to ws://192.168.20.100:8765, printing Running <test\_names> with parameters. Each result is recorded as \textcolor{blue} {\textbf {PASS / FAIL / ERROR}} against the serial number.
@@ -915,8 +916,9 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
     \begin{enumerate}
         \item \textbf{Setup} The test script will simultaneously test all sensors in the list below, as well at the EtherCAT link in the QC tests below.
             \begin{enumerate}
-                \item On the DUT, turn all DC-DC converters on with \texttt{python3 power\_on\_wib.py [x] on} where the command is repeated 6 times with [x] being 0--5.
-                \item Then, on the DUT, run \texttt{python3 ecat\_test1b.py [filename].txt} where filename is the logfile; choose any name (for example, the serial number of the DUT).
+                \item On the DUT, turn all DC-DC converters on with \texttt{power\_on\_wib [x] on} where the command is repeated 6 times with [x] being 0--5.
+                \item Then, on the DUT, run \texttt{ecat\_test1b [filename].txt} where filename is the logfile (write it to \texttt{/tmp} and copy it off the PTC, as the file system is in memory); choose any name (for example, the serial number of the DUT).
+                \item I2C buses on the PTC with the QC image: bus 0 = PTC IV sensors 0x67--0x6f behind the I2C switch at 0x70 (\texttt{start\_i2c} takes the switches out of reset and selects it); bus 2 = WIB bus (0x38--0x3D on the backplane); bus 5 = temperature sensors 0x48--0x4B; bus 6 = EEPROM 0x50. The older PetaLinux image had the temperature sensors and the EEPROM on bus 0, so scripts written for it read the wrong bus. \textcolor{red}{To confirm: \texttt{ecat\_test1b} on the QC image still reads the temperatures on bus 0.}
                 \item A sample output is shown in Figure~\ref{i2c_output}. The full set of values to be written into the HWDB is read on the DUT, checked against the acceptance criteria below and saved with each result: every sensor's voltage and current, and every temperature, not only PASS/FAIL.
             \end{enumerate}
             \begin{figure}[h!]
@@ -946,7 +948,7 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
         \item \textbf{Sensor Extended Functionality}
             \begin{enumerate}
                 \item ALARM. On the PTC (logged in as root; not on the Linux machine), run \\ 
-                \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/alert_assert.py| from the QC\_DEV branch of the github repository (the \verb|qc_board_tests| copy is for the QC board's own sensors). It uses the PTC's I2C bus 0. It will go through each sensor, program a threshold such that the ALERT pin is asserted, and readback the ALERT register over I2C, and check that the FPGA flags it too in register \texttt{0x80020108} (the v1.4 script read \texttt{0x80020104}, which is the timing status register). Afterwards restore each sensor's defaults. \textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled). To fix in the script: its sensor list skips 0x6c (WIB 5) and 0x6f (3.3V), so those two alerts are not tested yet; until it is fixed, record them as not tested.} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/alert_assert.py| from the QC\_DEV branch of the github repository (the \verb|qc_board_tests| copy is for the QC board's own sensors). It reads the IV sensors on the PTC's I2C bus 0 (see the bus table in Section~\ref{section:i2c_tests}). The QC image's root file system is read only and held in memory, so copy the script to the PTC (for example to \texttt{/tmp} with \texttt{scp}) after every boot. It will go through each sensor, program a threshold such that the ALERT pin is asserted, and readback the ALERT register over I2C, and check that the FPGA flags it too in register \texttt{0x80020108} (the v1.4 script read \texttt{0x80020104}, which is the timing status register). Afterwards restore each sensor's defaults. \textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled). To fix in the script: its sensor list skips 0x6c (WIB 5) and 0x6f (3.3V), so those two alerts are not tested yet; until it is fixed, record them as not tested.} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
                 \item Front panel OVER TEMP LED. For any of the above ALARM line asserts, the OVER TEMP LED should illuminate in RED on the front panel; watch it while the ALARM test runs. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
             \end{enumerate}
     \end{enumerate}   
@@ -974,18 +976,19 @@ Each numbered step above is one row of the test stand checklist, recorded PASS o
                 \item Temporarily remove the clear plastic plate on the QC test stand.
                 \item For each of the 8 DIP switches, switch to ON position with tweezers or a small flathead screwdriver.
                 \item Ensure the corresponding crate address ID is illuminated. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item On the PTC, run \texttt{read\_dip\_switches} after each switch. It prints the 8 switches, switch 1 first, as 1 (ON) or 0 (OFF): with only switch n+1 ON, character n+1 is 1 and the rest are 0. It reads the PTC register \texttt{0x8002010c} bits 31--24 (inverted). \textcolor{red}{To confirm: the PTC firmware in the QC image has this register (added to the PTC firmware on the master branch on 4 December 2026).} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
                 \item With the WIB emulation QC firmware, also read \texttt{peek 0x8002010c} on the QC board after each switch: bit 8 shows its crate address buffer is on, and the low byte is the crate address the PTC drives, which must match SWT2. \textcolor{red}{Pending the WIB emulation QC firmware.} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
                 \item Re-install the clear plastic plate on the test stand.
             \end{enumerate}
-        \item \textbf{EEPROM R/W Test}. On the PTC, run \\ 
-        \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/eeprom.py| from the QC\_DEV branch of the github repository. This will read the globally unique serial ID from the EEPROM. Record it as the run's EEPROM ID. Each PTC has its own: if the same ID is already recorded on another serial, record that and tell a UPenn electronics engineer, as the serial label may be on the wrong board. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with serial number noted in HWDB}}.
+        \item \textbf{EEPROM R/W Test}. The automated suite reads the EEPROM (Section~\ref{section:automated_test}). To read it by hand on the PTC with the QC image: \texttt{i2cget -y 6 0x50 0xfa i 6} (bus 6; the older \verb|ptc_board_tests/eeprom.py| script reads bus 0 and only works on the older PetaLinux image). This will read the globally unique serial ID from the EEPROM. Record it as the run's EEPROM ID. Each PTC has its own: if the same ID is already recorded on another serial, record that and tell a UPenn electronics engineer, as the serial label may be on the wrong board. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL, with serial number noted in HWDB}}.
     \end{enumerate}
 
 \begin{datarec}{Addressing}
 \noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.075\linewidth}>{\raggedright\arraybackslash}p{0.065\linewidth}@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit or limits} & \textbf{Kind} & \textbf{Now in}\\ \hline
 \texttt{crate\_\allowbreak{}addr\_\allowbreak{}\textit{n}} & SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7) & Yes/No & Check & Sheet\\
-\texttt{crate\_\allowbreak{}addr\_\allowbreak{}qc\_\allowbreak{}readback} & QC board reads back the crate address the PTC drives (0x8002010c low byte = SWT2), each switch & PASS/FAIL \textcolor{red}{(pending the WIB emulation build)} & Check & Sheet\\
+\texttt{crate\_\allowbreak{}addr\_\allowbreak{}ptc\_\allowbreak{}readback} & PTC reads its own switches (read\_dip\_switches), each switch & PASS/FAIL & Check & Sheet\\
+\texttt{crate\_\allowbreak{}addr\_\allowbreak{}qc\_\allowbreak{}readback} & QC board reads back the crate address the PTC drives (0x8002010c low byte = SWT2), each switch & PASS/FAIL \textcolor{red}{(pending the WIB emulation boot image and bench test)} & Check & Sheet\\
 \texttt{eeprom} & EEPROM read; the ID goes in eeprom\_serial & PASS/FAIL & Check & HWDB\\
 \end{tabularx}
 \end{datarec}
@@ -1048,7 +1051,7 @@ Note that the timing system was set up in a previous step, and should be in a st
         \begin{enumerate}
             \item Timing lock on PTC
 \begin{verbatim}
-root@ptc:~# python3 setup_timing.py
+root@ptc:~# setup_timing
 root@ptc:~# poke 0x80020004 0x00010400
 root@ptc:~# peek 0x80020104
 0x00073f00 # timing endpoint reset
@@ -1059,7 +1062,7 @@ root@ptc:~# peek 0x80020104
         \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
             \item Front panel LINK LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
             \item Front panel RX LED. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
-            \item Timing lock on QC board, for each emulated WIB slot n = 0--5. Select the slot with \texttt{poke 0x8002002c n} (it picks the PTC timing output n), then reset the endpoint and read its status as below. \texttt{python3 wib\_emulation.py lock all} on the QC board does all six slots and prints PASS or FAIL for each. A slot that stays at \texttt{0x0n000000} has no timing on that backplane pair. \textcolor{red}{Pending the WIB emulation QC firmware; until then only slot 0 is checked.}
+            \item Timing lock on QC board, for each emulated WIB slot n = 0--5. Select the slot with \texttt{poke 0x8002002c n} (it picks the PTC timing output n), then reset the endpoint and read its status as below. \texttt{python3 wib\_emulation.py lock all} on the QC board does all six slots and prints PASS or FAIL for each. A slot that stays at \texttt{0x0n000000} has no timing on that backplane pair. \textcolor{red}{The slot select (register 11) is in the QC firmware on the master branch since 4 December 2026 and in the WIB emulation firmware; with older QC firmware only slot 0 can be checked. The \texttt{wib\_emulation.py} script needs the WIB emulation firmware.}
 \begin{verbatim}
 root@qc:~# poke 0x80020004 0x00000400
 root@qc:~# poke 0x80020004 0x00000000
@@ -1093,7 +1096,7 @@ root@qc:~# poke 0x80020030 0x00000021     # lines 0 and 5 low
 root@ptc:~# peek 0x80020104               # expect 0x18021e00 (slot 5 wins)
 root@qc:~# poke 0x80020030 0x00000000     # all lines released
 \end{verbatim}
-        The top byte (0x18) assumes the PTC is locked (RX test above). A line stuck or swapped with its neighbour shows as a wrong value. \texttt{python3 wib\_emulation.py priority 2} on the QC board runs the case where another slot wins. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL for each line and for the highest slot winning}}.
+        The top byte (0x18) assumes the PTC is locked (RX test above). \textcolor{red}{To confirm: the PTC firmware on the master branch (4 December 2026) now drives WIB\_PE\_SEL from register 1 bit 3 instead of leaving it floating; check which value of that bit lets the PTC's priority encoder (not the SoC) pick the timing return before running this step.} A line stuck or swapped with its neighbour shows as a wrong value. \texttt{python3 wib\_emulation.py priority 2} on the QC board runs the case where another slot wins. \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL for each line and for the highest slot winning}}.
         \item \textbf{WIB I2C} \textcolor{red}{Pending the WIB emulation QC firmware.} The QC board answers as the six WIBs at I2C addresses 0x38--0x3D, with the WIB register map:
 \begin{verbatim}
 root@ptc:~# poke 0x80020000 0x201     # turn on the PTC's WIB I2C buffer
@@ -1111,13 +1114,13 @@ root@ptc:~# i2cget -y 2 0x38 0x04     # {crate address bits 4-0, slot}
 \texttt{timing} & PTC timing status register after the endpoint reset & hex; status 0x8, locked & Reading & Sheet\\
 \texttt{timing\_\allowbreak{}link\_\allowbreak{}led} & Timing LINK LED on & Yes/No & Check & Sheet\\
 \texttt{timing\_\allowbreak{}rx\_\allowbreak{}led} & RX LED on & Yes/No & Check & Sheet\\
-\texttt{qc\_\allowbreak{}timing\_\allowbreak{}lock\_\allowbreak{}\textit{n}} & QC board timing status, emulated WIB slot n (n = 0--5) & hex; 0x18000000 \textcolor{red}{(slots 1 to 5 pending the WIB emulation build)} & Reading & Sheet\\
+\texttt{qc\_\allowbreak{}timing\_\allowbreak{}lock\_\allowbreak{}\textit{n}} & QC board timing status, emulated WIB slot n (n = 0--5) & hex; 0x18000000 \textcolor{red}{(slots 1 to 5 need QC firmware with the slot select)} & Reading & Sheet\\
 \texttt{timing\_\allowbreak{}rtt} & Round trip time, through the slot selected on the QC board & clock ticks, about 100 \textcolor{red}{(no limit yet)} & Reading & Sheet\\
 \texttt{timing\_\allowbreak{}tx\_\allowbreak{}led} & TX LED lit during the round trip test & Yes/No & Check & Sheet\\
 \end{tabularx}
 \end{datarec}
 
-\begin{datarec}{WIB emulation checks (pending the WIB emulation build)}
+\begin{datarec}{WIB emulation checks (pending the WIB emulation boot image)}
 \noindent\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{0.25\linewidth}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{0.21\linewidth}>{\raggedright\arraybackslash}p{0.075\linewidth}>{\raggedright\arraybackslash}p{0.065\linewidth}@{}}
 \textbf{Field} & \textbf{What} & \textbf{Unit or limits} & \textbf{Kind} & \textbf{Now in}\\ \hline
 \texttt{priority\_\allowbreak{}line\_\allowbreak{}\textit{n}} & Priority line n alone low: PTC timing status register as in the table (n = 0--5) & PASS/FAIL & Check & Sheet\\
@@ -1336,6 +1339,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 5.1 & \texttt{orientation\_\allowbreak{}back} & Polarised parts on the back the right way round & Spreadsheet & To add\\
 5.1 & \texttt{not\_\allowbreak{}correct} & For each part that is wrong: reference designator, kind of part, what is wrong (reversed, missing, wrong part, ...) & Spreadsheet & To add\\
 5.1 & \texttt{visual\_\allowbreak{}checklist} & Photo inspection checklist items (a)--(f), one result each & Spreadsheet & To add\\
+5.1 & \texttt{aoi\_\allowbreak{}inspection} & AOI Parts Mapper inspection of the board: result and report (file name) & Spreadsheet & To add\\
 5.1 & \texttt{defects} & Each defect: written description and close-up photo (file name) & Spreadsheet & To add\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Board run header (one row per test run of a board)}}\\
 5.2.3 & \texttt{serial\_\allowbreak{}number} & PTC serial, scanned from the board's serial label & HWDB (automated) & Yes\\
@@ -1362,6 +1366,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 5.2.3 & \texttt{prep\_\allowbreak{}qc\_\allowbreak{}firmware\_\allowbreak{}id} & QC board firmware ID (peek 0x800201f4) & Spreadsheet & To add\\
 5.2.3 & \texttt{prep\_\allowbreak{}fans\_\allowbreak{}on} & 12\,V fan supply on & Spreadsheet & To add\\
 5.2.3 & \texttt{prep\_\allowbreak{}sd\_\allowbreak{}card} & SD card clicked into the PTC & Spreadsheet & To add\\
+5.2.3 & \texttt{prep\_\allowbreak{}ptc\_\allowbreak{}image} & PTC QC image on the SD card (ptc-image-qc), its version or build date & Spreadsheet & To add\\
 5.2.3 & \texttt{prep\_\allowbreak{}jumpers} & JT9, JT10, JT11 at 2--3, no other jumpers & Spreadsheet & To add\\
 5.2.3 & \texttt{prep\_\allowbreak{}dip\_\allowbreak{}film\_\allowbreak{}removed} & Film removed from SWT1 and SWT2 & Spreadsheet & To add\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Power up without the SoM}}\\
@@ -1400,6 +1405,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 5.5.1 & \texttt{over\_\allowbreak{}temp\_\allowbreak{}led} & OVER TEMP LED lit red during the alert test & Spreadsheet & To add\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Addressing}}\\
 5.5.2 & \texttt{crate\_\allowbreak{}addr\_\allowbreak{}\textit{n}} & SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7) & Spreadsheet & To add\\
+5.5.2 & \texttt{crate\_\allowbreak{}addr\_\allowbreak{}ptc\_\allowbreak{}readback} & PTC reads its own switches (read\_dip\_switches), each switch & Spreadsheet & To add\\
 5.5.2 & \texttt{crate\_\allowbreak{}addr\_\allowbreak{}qc\_\allowbreak{}readback} & QC board reads back the crate address the PTC drives (0x8002010c low byte = SWT2), each switch & Spreadsheet & To add\\
 5.5.2 & \texttt{eeprom} & EEPROM read; the ID goes in eeprom\_serial & HWDB (automated) & Yes\\
 \multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{Microcontroller and EtherCAT}}\\
@@ -1416,7 +1422,7 @@ Every value in the \emph{Data to record} boxes, in the order of the procedure. \
 5.5.4 & \texttt{qc\_\allowbreak{}timing\_\allowbreak{}lock\_\allowbreak{}\textit{n}} & QC board timing status, emulated WIB slot n (n = 0--5) & Spreadsheet & To add\\
 5.5.4 & \texttt{timing\_\allowbreak{}rtt} & Round trip time, through the slot selected on the QC board & Spreadsheet & To add\\
 5.5.4 & \texttt{timing\_\allowbreak{}tx\_\allowbreak{}led} & TX LED lit during the round trip test & Spreadsheet & To add\\
-\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{WIB emulation checks (pending the WIB emulation build)}}\\
+\multicolumn{5}{@{}l}{\rule{0pt}{2.6ex}\textbf{WIB emulation checks (pending the WIB emulation boot image)}}\\
 5.5.4 & \texttt{priority\_\allowbreak{}line\_\allowbreak{}\textit{n}} & Priority line n alone low: PTC timing status register as in the table (n = 0--5) & Spreadsheet & To add\\
 5.5.4 & \texttt{priority\_\allowbreak{}highest\_\allowbreak{}wins} & Two lines low at once: the higher slot is selected & Spreadsheet & To add\\
 5.5.4 & \texttt{wib\_\allowbreak{}i2c} & PTC finds the six emulated WIBs at 0x38--0x3D on I2C bus 2; register 6 reads 0xBE & Spreadsheet & To add\\

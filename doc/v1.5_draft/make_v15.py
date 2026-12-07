@@ -542,7 +542,9 @@ rep(r"Turn on the 12V to the QC board heatsink fans (this is CH2 on the lab supp
 rep(r"""\item \textbf{Measure current draw} The DUT should be drawing approximately 1.5A. Confirm on the 48V power supply that the current consumption has increased by 500mA (Note that the current consumption of 2A at 12V is equivalent to 500mA at 48V. There is some inefficiency in the converter -- the load side current will be measured more accurately with I2C sensors in the next section.) Record the load current.""",
     r"""\item \textbf{Measure current draw} Read the 12V load current of the converter from its PTC current sensor (0x67 for converter 0, 0x67+n for converter n; for example in the output of \texttt{ecat\_test1b.py}, Section~\ref{section:i2c_tests}) and record it. It should be about 1.5A. As a cross-check, the 48V current on the DC current meter (221) rises by roughly 0.4--0.5A (1.5A at 12V is 0.375A at 48V, plus the converter losses).""")
 rep(r"Confirm the corresponding current draws are 3A, 5.5A, and 6A, and record each.",
-    r"Confirm the corresponding current draws are 3A, 5.5A, and 6A, and record each. " + R + r"{To confirm: the 75\% value. In proportion to 1.5A at 25\% it would be 4.5A, the limit used in the Data to record box; v1.4 says 5.5A.}")
+    r"Confirm the corresponding current draws are 3A, 4.5A, and 6A, and record each.")
+rep(r"\textcolor{blue}{\textbf{Acceptance criteria: $3A\pm100mA$, $5.5A\pm100mA$, $6A\pm100mA$}}.",
+    r"\textcolor{blue}{\textbf{Acceptance criteria: $3A\pm100mA$, $4.5A\pm100mA$, $6A\pm100mA$}}." + "\n" + r"        " + R + r"{To confirm: v1.4 gives 5.5A at 75\% load; 4.5A is in proportion to 1.5A at 25\%.}")
 # 7: turning a load off is known now
 rep(R + r"{To confirm: which QC board sensor mux (0x70--0x75) belongs to which converter and whether it is reversed like these registers, and the value that turns a load off (0x0 assumed).}",
     r"Writing \texttt{0x0} to a converter's register turns its load off. With the WIB emulation QC firmware, LOAD\_EN is a second off switch for all six loads: the gate drivers are enabled by a pull-up, so the loads are on by default; \texttt{poke 0x80020034 0x100} turns all six off and \texttt{poke 0x80020034 0x0} gives them back to the pull-up. " + R + r"{To confirm: which QC board sensor mux (0x70--0x75) belongs to which converter, and whether it is reversed like these registers.}")
@@ -550,7 +552,7 @@ rep(R + r"{To confirm: which QC board sensor mux (0x70--0x75) belongs to which c
 rep(r"""                \item ALARM. From the QC\_DEV branch of the github repository, run the \\ 
                 \verb|qc_firmware\scripts\test_scripts\qc_board_tests\alert_assert.py| script. This will go through each sensor,""",
     r"""                \item ALARM. On the PTC (logged in as root; not on the Linux machine), run \\ 
-                \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/alert_assert.py| from the QC\_DEV branch of the github repository (the \verb|qc_board_tests| copy is for the QC board's own sensors). It uses the PTC's I2C bus 0. It will go through each sensor,""")
+                \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/alert_assert.py| from the QC\_DEV branch of the github repository (the \verb|qc_board_tests| copy is for the QC board's own sensors). It reads the IV sensors on the PTC's I2C bus 0 (see the bus table in Section~\ref{section:i2c_tests}). The QC image's root file system is read only and held in memory, so copy the script to the PTC (for example to \texttt{/tmp} with \texttt{scp}) after every boot. It will go through each sensor,""")
 rep(r"\textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled).}",
     r"\textcolor{red}{To confirm: the defaults (max VIN 0xFFF0, alerts disabled). To fix in the script: its sensor list skips 0x6c (WIB 5) and 0x6f (3.3V), so those two alerts are not tested yet; until it is fixed, record them as not tested.}")
 rep(r"""        \item \textbf{EEPROM R/W Test}. From the QC\_DEV branch of the github repository, run the \\ 
@@ -571,10 +573,10 @@ rep(r"Use the board's assembly drawing (or ODB++ design) and BOM to find every p
     r"Use the board's assembly drawing (or ODB++ design) and the production BOM to find every polarised part (" + R + r"{until the production files arrive, ptc4a\_v1j and the preproduction BOM}).")
 # 11: QC firmware ID
 rep(r"\item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board.",
-    r"\item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board. Once the QC board is up, \texttt{peek 0x800201f4} on it reads the firmware ID: \texttt{0x5143xxxx} for the WIB emulation firmware (\texttt{0x51430003} for its first version); record it. " + R + r"{Pending: the WIB emulation firmware (ptc-firmware PR \#4) has not been built and bench tested yet; the current QC firmware has no ID register.}")
+    r"\item Confirm that the latest version of QC board firmware (not PTC firmware) is loaded on the SD card plugged into the QC board. Once the QC board is up, \texttt{peek 0x800201f4} on it reads the firmware ID: \texttt{0x5143xxxx} for the WIB emulation firmware (\texttt{0x51430003} for its first version); record it. " + R + r"{Pending: the WIB emulation firmware builds cleanly in Vivado 2022.2 (bitstream and XSA, December 2026), but its QC board boot image (BOOT.BIN) has not been made and it has not been tested on the bench; the current QC firmware has no ID register.}")
 # 9: timing lock on all six emulated WIB slots
 rep(r"\item Timing lock on QC board (\texttt{\textcolor{red}{NOTE:}} Only for ch0; add steps for ch1-5.)",
-    r"\item Timing lock on QC board, for each emulated WIB slot n = 0--5. Select the slot with \texttt{poke 0x8002002c n} (it picks the PTC timing output n), then reset the endpoint and read its status as below. \texttt{python3 wib\_emulation.py lock all} on the QC board does all six slots and prints PASS or FAIL for each. A slot that stays at \texttt{0x0n000000} has no timing on that backplane pair. " + R + r"{Pending the WIB emulation QC firmware; until then only slot 0 is checked.}")
+    r"\item Timing lock on QC board, for each emulated WIB slot n = 0--5. Select the slot with \texttt{poke 0x8002002c n} (it picks the PTC timing output n), then reset the endpoint and read its status as below. \texttt{python3 wib\_emulation.py lock all} on the QC board does all six slots and prints PASS or FAIL for each. A slot that stays at \texttt{0x0n000000} has no timing on that backplane pair. " + R + r"{The slot select (register 11) is in the QC firmware on the master branch since 4 December 2026 and in the WIB emulation firmware; with older QC firmware only slot 0 can be checked. The \texttt{wib\_emulation.py} script needs the WIB emulation firmware.}")
 rep(r"""                \item To measure round trip time, run the following sequence of commands:""",
     r"""                \item Select the slot the timing returns through on the QC board (\texttt{poke 0x8002002c 0x2}, or \texttt{python3 wib\_emulation.py select 2}). Only that slot transmits back, and its priority line is low while it does. To measure round trip time, run the following sequence of commands:""")
 # 10: priority encoder and WIB I2C, new checks with the WIB emulation firmware
@@ -623,6 +625,60 @@ rep(r"These steps are done from the Windows machine, so they are done last in th
 # 13: no Fermilab account yet
 rep(r"Follow the printed instructions to log in with your Fermilab Services account.",
     r"Follow the printed instructions to log in with your Fermilab Services account. " + R + r"{Open: nobody at Penn has a Fermilab Services account yet. Until one is set up the suite cannot upload; keep every record and the photos and upload them later (Section~\ref{section:dut_setup}).}")
+
+# ---- update of 2026-12-07: upstream changes since 2026-12-04 and our recent work ----------------------
+# upstream anikolica/PTC-firmware master 898ff79 (David, 2026-12-04): PTC firmware reads the crate address
+# DIP switches into RO reg 3 [31:24] (0x8002010c), WIB_PE_SEL now driven, Vivado project script; QC firmware
+# gets the slot select (reg 11) and BP_IO override (reg 12). qc_soft 129147b: board_qc I2C buses for the Yocto
+# image (temperature 5, EEPROM 6). ddrobner/meta-ptc: QC image ptc-image-qc (read-only root in image.ub,
+# scripts without .py, read_dip_switches). Our side: WIB emulation firmware builds in Vivado 2022.2.
+rep(r"v1.5 & 2026-12-03 & Penn PTC production & DRAFT.", r"v1.5 & 2026-12-07 & Penn PTC production & DRAFT.")
+rep(r"the EtherCAT master and the HWDB account. Open items in",
+    r"the EtherCAT master and the HWDB account. Updated 2026-12-07: PTC QC image (Yocto) on the SD card with its commands and I2C bus numbers, crate address read by the PTC, AOI inspection result, label printers. Open items in")
+# PTC SD card: David's Yocto QC image
+rep(r"""                \item There will be a standard reference image for the firmware. The image consists of 4 files, explained below.
+                \item Ensure that the networking-stack package is enabled for later ethernet testing
+                \item Format the SD card by using \texttt{sudo gparted} to create two partitions on an SDHC micro-SD card: a 256MB FAT32 partition named BOOT, and the remainder of the disk should be an EXT4 partition called ROOT.
+                \item Copy the following files to the BOOT partition: BOOT.bin, image.ub, boot.scr. These files load the FPGA image, and start the initial Linux boos.
+                \item Copy the file rootfs.tar.gz to the ROOT partition. Then \texttt{gunzip} and \texttt{tar -xvf} the file to uncompress the entire contents. This is the root filesystem.""",
+    r"""                \item Use the PTC QC image (Yocto image \texttt{ptc-image-qc}, from the meta-ptc layer). It holds the PTC firmware, Linux, the test client used by the automated suite, \texttt{peek}/\texttt{poke}, \texttt{i2c-tools} and the PTC commands \texttt{power\_on\_wib}, \texttt{setup\_timing}, \texttt{ecat\_test1b}, \texttt{start\_i2c} and \texttt{read\_dip\_switches}. The automated tests expect this image: its I2C bus numbers differ from the older PetaLinux image (Section~\ref{section:i2c_tests}).
+                \item Format an SDHC micro-SD card with a FAT32 partition named BOOT (\texttt{sudo gparted}) and copy to it: BOOT.bin, image.ub and boot\_sd.scr. image.ub holds the kernel and the whole root file system, which is read only and kept in memory, so nothing written on the PTC survives a reboot and no ROOT partition is needed. \textcolor{red}{To confirm with D. Drobner: the exact SD card layout and where the released image files are kept; record the image version used.}
+                \item At power on the PTC shows a boot menu for 10 seconds; the default (network boot) falls back to the SD card when no boot server answers, so the first boot takes a little longer.""")
+rep(r"\texttt{python3 power\_on\_wib.py 0 on} for the first DC-DC converter.",
+    r"\texttt{power\_on\_wib 0 on} for the first DC-DC converter (on the older PetaLinux image: \texttt{python3 power\_on\_wib.py 0 on}).")
+rep(r"in the output of \texttt{ecat\_test1b.py},", r"in the output of \texttt{ecat\_test1b},")
+rep(r"\texttt{python3 power\_on\_wib.py [x] on} where the command is repeated 6 times with [x] being 0--5.",
+    r"\texttt{power\_on\_wib [x] on} where the command is repeated 6 times with [x] being 0--5.")
+rep(r"\texttt{python3 ecat\_test1b.py [filename].txt} where filename is the logfile;",
+    r"\texttt{ecat\_test1b [filename].txt} where filename is the logfile (write it to \texttt{/tmp} and copy it off the PTC, as the file system is in memory);")
+rep(r"root@ptc:~# python3 setup_timing.py", r"root@ptc:~# setup_timing")
+# I2C bus table for the QC image
+rep(r"""                \item A sample output is shown in Figure~\ref{i2c_output}.""",
+    r"""                \item I2C buses on the PTC with the QC image: bus 0 = PTC IV sensors 0x67--0x6f behind the I2C switch at 0x70 (\texttt{start\_i2c} takes the switches out of reset and selects it); bus 2 = WIB bus (0x38--0x3D on the backplane); bus 5 = temperature sensors 0x48--0x4B; bus 6 = EEPROM 0x50. The older PetaLinux image had the temperature sensors and the EEPROM on bus 0, so scripts written for it read the wrong bus. \textcolor{red}{To confirm: \texttt{ecat\_test1b} on the QC image still reads the temperatures on bus 0.}
+                \item A sample output is shown in Figure~\ref{i2c_output}.""")
+# EEPROM: bus 6 on the QC image
+rep(r"""        \item \textbf{EEPROM R/W Test}. On the PTC, run \\ 
+        \verb|qc_firmware/scripts/test_scripts/ptc_board_tests/eeprom.py| from the QC\_DEV branch of the github repository.""",
+    r"""        \item \textbf{EEPROM R/W Test}. The automated suite reads the EEPROM (Section~\ref{section:automated_test}). To read it by hand on the PTC with the QC image: \texttt{i2cget -y 6 0x50 0xfa i 6} (bus 6; the older \verb|ptc_board_tests/eeprom.py| script reads bus 0 and only works on the older PetaLinux image).""")
+# crate address read by the PTC itself (upstream PTC firmware, reg 3 [31:24])
+rep(r"""                \item With the WIB emulation QC firmware, also read \texttt{peek 0x8002010c} on the QC board after each switch:""",
+    r"""                \item On the PTC, run \texttt{read\_dip\_switches} after each switch. It prints the 8 switches, switch 1 first, as 1 (ON) or 0 (OFF): with only switch n+1 ON, character n+1 is 1 and the rest are 0. It reads the PTC register \texttt{0x8002010c} bits 31--24 (inverted). \textcolor{red}{To confirm: the PTC firmware in the QC image has this register (added to the PTC firmware on the master branch on 4 December 2026).} \textcolor{blue}{\textbf{Acceptance criteria: PASS/FAIL}}.
+                \item With the WIB emulation QC firmware, also read \texttt{peek 0x8002010c} on the QC board after each switch:""")
+# priority encoder: PTC firmware change to WIB_PE_SEL
+rep(r"""        The top byte (0x18) assumes the PTC is locked (RX test above).""",
+    r"""        The top byte (0x18) assumes the PTC is locked (RX test above). \textcolor{red}{To confirm: the PTC firmware on the master branch (4 December 2026) now drives WIB\_PE\_SEL from register 1 bit 3 instead of leaving it floating; check which value of that bit lets the PTC's priority encoder (not the SoC) pick the timing return before running this step.}""")
+# test stand PC runs the inspection and label software too
+rep(r"206 & Linux machine  &  For test scripts, timing server, HWDB \\",
+    r"206 & Linux machine  &  For test scripts, timing server, HWDB, and the AOI Parts Mapper and label designer (item 102, 104; today on the lab server, to be installed on this machine as well). The Canon camera (101), code scanner (103) and label printers (104) connect to it \\")
+# Fermilab accounts: one per tester
+rep(r"Open: nobody at Penn has a Fermilab Services account yet. Until one is set up the suite cannot upload;",
+    r"Open: the project has HWDB access, but each tester needs a Fermilab Services account to log in, and the Penn testers do not have one yet. Until they do, the suite cannot upload;")
+# serial labels: which printer and template
+rep(r"and keep a log of the serials printed. The serial format is PTC followed by three digits, for example PTC001.",
+    r"and keep a log of the serials printed. The serial format is PTC followed by three digits, for example PTC001. Print them from the label designer (item 104): the 10\,mm serial template on the QL-810W, or the serial template on the PT-D600 (TZe tape, printed as a chain). Scan the first label of each batch with the code scanner (103) before sticking them on; the small rectangular code on 6\,mm tape is read by the scanner but not by most phones.")
+# AOI: inspection result per board
+rep(r"The orientation check helps the photo inspection below; it does not replace it.",
+    r"The orientation check helps the photo inspection below; it does not replace it. With the AOI Parts Mapper, run an inspection of the board (its serial and both photos): the result is PASS, FAIL or NEEDS A LOOK. Answer every flagged part until it is PASS or FAIL, and keep its report. Parts hidden under tape or a label are answered \emph{covered}: they are not a fault, but the part is still checked on the other boards. LEDs stay in the orientation check like every other polarised part.")
 
 open(dst, "w").write(t)
 print("ok", dst, len(t))

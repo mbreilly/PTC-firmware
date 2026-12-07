@@ -49,6 +49,7 @@ GROUPS = [
         ("not_correct", "For each part that is wrong: reference designator, kind of part, "
                         "what is wrong (reversed, missing, wrong part, ...)", "list", "M"),
         ("visual_checklist", "Photo inspection checklist items (a)--(f), one result each", "PASS/FAIL each", "M"),
+        ("aoi_inspection", "AOI Parts Mapper inspection of the board: result and report (file name)", "PASS/FAIL", "M"),
         ("defects", "Each defect: written description and close-up photo (file name)", "text + image", "M"),
     ]),
     ("run", "5.2.3", "Board run header (one row per test run of a board)", [
@@ -76,9 +77,10 @@ GROUPS = [
                                 "(221; the supply has no display); amber LED blinking", "V and mA; \\textcolor{red}{23.5--24.5\\,V, 350--450\\,mA}", "M"),
         ("prep_qc_board_network", "QC board answers on the network (ssh)", "PASS/FAIL", "M"),
         ("prep_qc_firmware_id", "QC board firmware ID (peek 0x800201f4)",
-         "hex; 0x5143xxxx \\textcolor{red}{(pending the WIB emulation build)}", "M"),
+         "hex; 0x5143xxxx \\textcolor{red}{(pending the WIB emulation boot image and bench test)}", "M"),
         ("prep_fans_on", "12\\,V fan supply on", "PASS/FAIL", "M"),
         ("prep_sd_card", "SD card clicked into the PTC", "PASS/FAIL", "M"),
+        ("prep_ptc_image", "PTC QC image on the SD card (ptc-image-qc), its version or build date", "text", "M"),
         ("prep_jumpers", "JT9, JT10, JT11 at 2--3, no other jumpers", "PASS/FAIL", "M"),
         ("prep_dip_film_removed", "Film removed from SWT1 and SWT2", "PASS/FAIL", "M"),
     ]),
@@ -127,8 +129,9 @@ GROUPS = [
     ]),
     ("addr", "5.5.2", "Addressing", [
         ("crate_addr_{n}", "SWT2 switch n+1 ON alone lights crate address ID n (n = 0--7)", "Yes/No", "M"),
+        ("crate_addr_ptc_readback", "PTC reads its own switches (read\\_dip\\_switches), each switch", "PASS/FAIL", "M"),
         ("crate_addr_qc_readback", "QC board reads back the crate address the PTC drives (0x8002010c low byte = SWT2), "
-                                   "each switch", "PASS/FAIL \\textcolor{red}{(pending the WIB emulation build)}", "M"),
+                                   "each switch", "PASS/FAIL \\textcolor{red}{(pending the WIB emulation boot image and bench test)}", "M"),
         ("eeprom", "EEPROM read; the ID goes in eeprom\\_serial", "PASS/FAIL", "A"),
     ]),
     ("mcu", "5.5.3", "Microcontroller and EtherCAT", [
@@ -144,11 +147,11 @@ GROUPS = [
         ("timing_link_led", "Timing LINK LED on", "Yes/No", "M"),
         ("timing_rx_led", "RX LED on", "Yes/No", "M"),
         ("qc_timing_lock_{n}", "QC board timing status, emulated WIB slot n (n = 0--5)",
-         "hex; 0x18000000 \\textcolor{red}{(slots 1 to 5 pending the WIB emulation build)}", "M"),
+         "hex; 0x18000000 \\textcolor{red}{(slots 1 to 5 need QC firmware with the slot select)}", "M"),
         ("timing_rtt", "Round trip time, through the slot selected on the QC board", "clock ticks, about 100 \\textcolor{red}{(no limit yet)}", "M"),
         ("timing_tx_led", "TX LED lit during the round trip test", "Yes/No", "M"),
     ]),
-    ("wib", "5.5.4", "WIB emulation checks (pending the WIB emulation build)", [
+    ("wib", "5.5.4", "WIB emulation checks (pending the WIB emulation boot image)", [
         ("priority_line_{n}", "Priority line n alone low: PTC timing status register as in the table (n = 0--5)",
          "PASS/FAIL", "M"),
         ("priority_highest_wins", "Two lines low at once: the higher slot is selected", "PASS/FAIL", "M"),
