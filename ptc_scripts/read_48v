@@ -1,0 +1,141 @@
+#!/usr/bin/env python3
+"""Read the PTC's 48 V input: voltage, current and power, with peak tracking.
+
+Hardware (ptc4a_v1j): UT2 LTC2945 at I2C 0x6E, sense resistor RT8 || RT9
+(2 x 5 mOhm = 2.5 mOhm) between FT1 and VP48_IN, behind the TCA9546 switch
+UT16 (0x70) channel 3 (PWR_SENSE bus, with the TMP117s and the VP12 monitors).
+1 count = 25 uV / 2.5 mOhm = 10 mA, full scale 40.95 A; VIN 1 count = 25 mV.
+
+The LTC2945 keeps its own max/min, so it catches peaks between reads:
+  read_48v                 one reading
+  read_48v --reset-peak    clear max/min, then read
+  read_48v --watch 1       print once a second (Ctrl-C to stop)
+  read_48v --max-amps 3    exit 1 if the peak current since the last reset is above 3 A
+"""
+
+import argparse
+import glob
+import os
+import subprocess
+import sys
+import time
+
+ADDR = 0x6E
+R_SENSE = 0.0025      # ohms
+SENSE_LSB = 25e-6     # volts per count
+VIN_LSB = 0.025       # volts per count
+MUX_CHANNEL = 3
+
+REG_SENSE, REG_SENSE_MAX, REG_SENSE_MIN = 0x14, 0x16, 0x18
+REG_VIN, REG_VIN_MAX, REG_VIN_MIN = 0x1E, 0x20, 0x22
+
+
+def find_bus():
+    """Linux bus of the PCA9546 channel 3 (the dtsi registers the switch as i2c-mux@70)."""
+    for name_file in glob.glob('/sys/bus/i2c/devices/i2c-*/name'):
+        with open(name_file) as f:
+            name = f.read().strip()
+        if name.endswith('chan_id %d)' % MUX_CHANNEL) and '-mux' in name:
+            return int(os.path.basename(os.path.dirname(name_file)).split('-')[1])
+    return None
+
+
+def i2c(*args):
+    out = subprocess.run(list(args), capture_output=True, text=True)
+    if out.returncode != 0:
+        raise OSError(out.stderr.strip() or ' '.join(args))
+    return out.stdout.strip()
+
+
+def read12(bus, reg):
+    """12-bit value from a register pair (MSB first, value left-justified)."""
+    msb = int(i2c('i2cget', '-y', str(bus), hex(ADDR), hex(reg)), 16)
+    lsb = int(i2c('i2cget', '-y', str(bus), hex(ADDR), hex(reg + 1)), 16)
+    return (msb << 4) | (lsb >> 4)
+
+
+def write_pair(bus, reg, msb, lsb):
+    i2c('i2cset', '-y', str(bus), hex(ADDR), hex(reg), hex(msb))
+    i2c('i2cset', '-y', str(bus), hex(ADDR), hex(reg + 1), hex(lsb))
+
+
+def reset_peaks(bus):
+    write_pair(bus, REG_SENSE_MAX, 0x00, 0x00)
+    write_pair(bus, REG_SENSE_MIN, 0xFF, 0xF0)
+    write_pair(bus, REG_VIN_MAX, 0x00, 0x00)
+    write_pair(bus, REG_VIN_MIN, 0xFF, 0xF0)
+
+
+def amps(code):
+    return code * SENSE_LSB / R_SENSE
+
+
+def reading(bus):
+    v = read12(bus, REG_VIN) * VIN_LSB
+    i = amps(read12(bus, REG_SENSE))
+    return {
+        'volts': v,
+        'amps': i,
+        'watts': v * i,
+        'amps_max': amps(read12(bus, REG_SENSE_MAX)),
+        'amps_min': amps(read12(bus, REG_SENSE_MIN)),
+        'volts_max': read12(bus, REG_VIN_MAX) * VIN_LSB,
+        'volts_min': read12(bus, REG_VIN_MIN) * VIN_LSB,
+    }
+
+
+def show(r, csv):
+    if csv:
+        print('%.0f,%.3f,%.2f,%.1f,%.2f,%.2f,%.3f,%.3f' % (
+            time.time(), r['volts'], r['amps'], r['watts'],
+            r['amps_max'], r['amps_min'], r['volts_max'], r['volts_min']))
+    else:
+        print('48V input: %6.2f V  %5.2f A  %6.1f W   (peak %5.2f A, min %5.2f A, V %5.2f..%5.2f)' % (
+            r['volts'], r['amps'], r['watts'], r['amps_max'], r['amps_min'],
+            r['volts_min'], r['volts_max']))
+    sys.stdout.flush()
+
+
+def main():
+    p = argparse.ArgumentParser(description='Read the PTC 48 V input monitor (UT2 LTC2945).')
+    p.add_argument('--bus', type=int, help='I2C bus of PCA9546 channel 3 (default: found in sysfs)')
+    p.add_argument('--raw-mux', action='store_true',
+                   help='no mux driver: select channel 3 by writing 0x08 to 0x70 on --bus first')
+    p.add_argument('--reset-peak', action='store_true', help='clear the max/min registers first')
+    p.add_argument('--watch', type=float, metavar='SECONDS', help='repeat every SECONDS')
+    p.add_argument('--csv', action='store_true',
+                   help='CSV: time,V,A,W,A_max,A_min,V_max,V_min')
+    p.add_argument('--max-amps', type=float, help='exit 1 if the peak current is above this')
+    a = p.parse_args()
+
+    bus = a.bus if a.bus is not None else find_bus()
+    if bus is None:
+        sys.exit('PCA9546 channel %d not found in /sys/bus/i2c; give --bus N '
+                 '(and --raw-mux if the mux driver is not loaded)' % MUX_CHANNEL)
+    r = None
+    try:
+        if a.raw_mux:
+            i2c('i2cset', '-y', '-f', str(bus), '0x70', '0x08')
+        if a.reset_peak:
+            reset_peaks(bus)
+            time.sleep(0.3)  # let the ADC refill max/min (a few conversions)
+        if a.csv:
+            print('time,volts,amps,watts,amps_max,amps_min,volts_max,volts_min')
+        while True:
+            r = reading(bus)
+            show(r, a.csv)
+            if a.watch is None:
+                break
+            time.sleep(a.watch)
+    except KeyboardInterrupt:
+        pass
+    except OSError as e:
+        sys.exit('48V monitor 0x%02x on bus %d not readable: %s' % (ADDR, bus, e))
+
+    if a.max_amps is not None and r is not None and r['amps_max'] > a.max_amps:
+        print('FAIL: peak %.2f A above %.2f A' % (r['amps_max'], a.max_amps))
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
