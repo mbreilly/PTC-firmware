@@ -215,12 +215,15 @@ PTC4a v1j design: position, rotation, side, outline and pin 1 from the ODB++, an
 the BOM (ICs, oscillators and crystals, tantalum and polymer capacitors, LEDs, the Schottky diode;
 the bidirectional SMCJ12CA TVS and PGB1010603 ESD diodes aren't polarised). That's 72 parts on the
 front and 18 on the back. The seven LTM8064 converters are checked too, because the photos are
-taken before their heatsinks are fitted. Parts too small for the camera (the 0603 LEDs, about
-0.8 mm wide) are left out when placing; a reversed LED won't light, so the LED tests catch it.
-The ODB++ and BOM it was made from are kept in `design/`. When the design changes, put the new
+taken before their heatsinks are fitted. The 23 LEDs stay in the design and in the check, so their
+polarity can be checked (and learned) from the photos. The ODB++ and BOM it was made from are kept in
+`design/`. The BOM is the final assembly BOM, `PTC4A_Assembly_BOM_2026-12-10c.xlsx` (Godwin,
+2026-12-10; 666 parts fitted, 76 DNP, DNP lines have the value DNP), with a CSV of its PLACE and DNP
+lines (the assembly-only items such as SFPs, heatsinks and the SoM are left out). It supersedes BOM v1.0
+and the preproduction BOM, which are kept beside it. When the design changes, put the new
 ones there and rebuild the file:
 
-    python -m ptctestsuite.design_import --odb design/ptc4a_v1j_odb.tgz --bom design/PTCv4A_BOM_v1.0_20260519.csv
+    python -m ptctestsuite.design_import --odb design/ptc4a_v1j_odb.tgz --bom design/PTC4A_Assembly_BOM_2026-12-10c.csv
 
 On the preproduction photos the placement is accurate to about 0.5 mm between anchors.
 

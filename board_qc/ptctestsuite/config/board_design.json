@@ -1243,7 +1243,7 @@
    ],
    "kind": "ic",
    "value": "XMC4300",
-   "description": "MCU 32-Bit ARM\u00ae Cortex\u00ae-M4",
+   "description": "IC MCU 32BIT 256KB FLASH 100LQFP ARM CORTEX-M4",
    "hidden": null
   },
   {
@@ -1358,7 +1358,7 @@
    ],
    "kind": "ic",
    "value": "TCA9546APWR",
-   "description": "IC INTFACE SPECIALIZED 16HVQFN",
+   "description": "IC I2C SWITCH 2X1:4 16TSSOP",
    "hidden": null
   },
   {
@@ -1404,7 +1404,7 @@
    ],
    "kind": "ic",
    "value": "LTM4622EV#PBF",
-   "description": "DC DC CNVRTR 0.6-5.5V 0.6-5.5V",
+   "description": "Non-Isolated PoL Module DC DC Converter 2 Output 0.6 ~ 5.5V 0.6 ~ 5.5V 2.5A, 2.5A 3.6V - 20V Input",
    "hidden": null
   },
   {
