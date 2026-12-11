@@ -1,6 +1,6 @@
 """Builds the board design file for the orientation check from the PCB's ODB++ and its BOM.
 
-    python -m ptctestsuite.design_import --odb ptc4a_v1j_odb.tgz --bom PTC4A_Assembly_BOM_2026-12-10c.csv
+    python -m ptctestsuite.design_import --odb ptc4a_v1j_odb.tgz --bom PTC4A_Assembly_BOM_2026-12-11.csv
 
 It reads every placed part (position, rotation, side, package outline and pin 1) from the ODB++,
 decides from the BOM which parts are polarised (ICs, oscillators and crystals, tantalum and
