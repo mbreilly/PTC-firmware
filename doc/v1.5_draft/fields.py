@@ -64,7 +64,7 @@ GROUPS = [
         ("retest_reason", "For a retest without a repair: why (loose cable, wrong jumper, ...)", "text", "M"),
         ("som_serial", "Enclustra SoM serial (Section~\\ref{section:som_tests})", "10 digits", "M"),
         ("som_moved_from", "Serial of the board this SoM was recorded on before, if any", "PTC\\#\\#\\#", "M"),
-        ("eeprom_serial", "Unique ID read from the PTC EEPROM (Section~\\ref{section:addr_tests})", "12 hex digits", "A"),
+        ("eeprom_serial", "Unique ID read from the PTC EEPROM (Section~\\ref{section:addr_tests})", "decimal, as printed by eeprom.py (the sheet shows the 12 hex digits)", "A"),
         ("eeprom_also_on", "Other serials with the same EEPROM ID, if any", "list", "M"),
         ("ambient_temperature", "Room temperature (Section~\\ref{section:som_tests})", "\\textdegree C", "M"),
         ("tester_notes", "Notes on the run", "text", "A"),

@@ -92,7 +92,7 @@ def rows_for_run():
 
 # ---- mock values -------------------------------------------------------------------------
 INFO = {"serial_number": "PTC011", "tester_name": "A. Tester", "test_location": "Penn HEP lab", "test_date / test_time": "2026-12-01 09:30",
-        "run_number": 1, "run_type": "First test", "som_serial": "2412345678", "eeprom_serial": "0004A3B2C1D0", "ambient_temperature": 21.5,
+        "run_number": 1, "run_type": "First test", "som_serial": "2412345678", "eeprom_serial": str(0x0004A3B2C1D0), "ambient_temperature": 21.5,
         "tester_notes": "", "photo_front": "PTC011_front_2026-12-01.jpg", "photo_back": "PTC011_back_2026-12-01.jpg",
         "not_correct": "none", "defects": "none", "boot_current": 150, "timing_rtt": 101, "timing": "0x8 (locked)", "prep_qc_firmware_id": "0x51430003",
         "gbe_ping_time": 0.4, "gbe_throughput": 38.2, "bare_power": 62}
@@ -120,7 +120,7 @@ def mock(r, serial):
 
 FAILS = {"PTC012": {"ripple3": 11.62, "wib3_led": "No", "load3_25pct": "", "load3_50pct": "", "load3_75pct": "", "load3_100pct": "",
                     "ripple3_full_load": "", "ripple3_switch_period": "", "serial_number": "PTC012", "som_serial": "2412345702",
-                    "eeprom_serial": "0004A3B2C1E7", "tester_notes": "WIB 3 converter output low; stopped load test on converter 3, sent to repair."}}
+                    "eeprom_serial": str(0x0004A3B2C1E7), "tester_notes": "WIB 3 converter output low; stopped load test on converter 3, sent to repair."}}
 
 
 def style_head(c):
@@ -174,11 +174,21 @@ def run_sheet(wb, name, serial=None, blank=False):
             res.value = '=IF(%s="","",IF(AND(%s>=E%d,%s<=F%d),"PASS","FAIL"))' % (G, G, row, G, row)
         elif "hi" in r:
             res.value = '=IF(%s="","",IF(%s<=F%d,"PASS","FAIL"))' % (G, G, row)
+        elif r["key"] == "eeprom_serial":
+            # eeprom.py prints the 48-bit ID in decimal (15 digits); keep it as text and show
+            # the 12 hex digits here. DEC2HEX alone stops at 10 hex digits, so split at 2^24.
+            vc.number_format = "@"
+            res.value = ('=IF({g}="","–",IFERROR(IF(ISNUMBER(--{g}),DEC2HEX(INT(--{g}/2^24),6)'
+                         '&DEC2HEX(--{g}-INT(--{g}/2^24)*2^24,6),UPPER({g})),"check value"))').format(g=G)
+            res.fill = GREY; judged = "N"
         else:
             res.value = "no limit" if r["kind"] == "Reading" else "–"
             res.fill = GREY; judged = "N"
         res.font = Font(name=F, size=9, bold=True); res.border = BOX; res.alignment = Alignment(horizontal="center", vertical="top")
         nc = ws.cell(row, 9); nc.fill = YEL; nc.border = BOX
+        if r["key"] == "eeprom_serial":
+            nc.value = "Type the number exactly as eeprom.py prints it. Hex typed with letters A-F is kept as is."
+            nc.font = Font(name=F, size=8)
         ws.cell(row, 10, r["kind"]).font = Font(name=F, size=9); ws.cell(row, 10).border = BOX
         ws.cell(row, 11, judged)
         row += 1
